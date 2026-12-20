@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, CloudOff, RefreshCw, ShieldCheck, Snowflake, Trash2 } from 'lucide-react';
+import { Bell, CloudOff, CloudSnow, RefreshCw, ShieldCheck, Snowflake, Trash2 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useStore } from '../store/AppStore';
 import { useEditor } from '../components/Editors';
@@ -31,6 +31,7 @@ export function Winter() {
   return (
     <div>
       <PageHeader eyebrow="Winter planning center" title="Plan around the weather">
+        <Link to="/storm-plan" className="btn-secondary"><CloudSnow size={16} /> Printable storm plan</Link>
         <Segmented label="Weather source" value={s.weatherSource} onChange={(v) => setSettings({ weatherSource: v })} options={[{ value: 'live', label: 'Live weather' }, { value: 'demo', label: 'Demo weather' }]} />
       </PageHeader>
 

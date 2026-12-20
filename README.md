@@ -22,9 +22,11 @@ WarmPath puts it in one place and connects it to the weather forecast, so a fami
 
 | Area | What works |
 |---|---|
-| **Dashboard** | Date and local weather, next appointment (with ride, forecast and links), heads-up panel, today's prep checklist, outstanding tasks (All / Mine), rides, who's available today, upcoming appointments, recent activity, quick actions. Every widget reads live app data. |
+| **Dashboard** | A **Care coverage** summary for the next 30 days (appointments with a confirmed ride, winter-weather days with a backup ride, help requests with a volunteer, appointments fully ready, and how many people are helping). Plain counts, no scores. Date and local weather, next appointment (with ride, forecast and links), heads-up panel, today's prep checklist, outstanding tasks (All / Mine), rides, who's available today, upcoming appointments, recent activity, quick actions. Every widget reads live app data. |
 | **Appointments** | Month, week and list views; click any day to add an appointment on it; repeating appointments for treatment cycles (every 1–4 weeks, up to 12 visits); create, edit, delete; location, notes and questions; mark completed or reopen; filter upcoming/past/all; search across name, clinic, address, notes and questions; export upcoming appointments to Google, Apple or Outlook Calendar (.ics). |
 | **Appointment page** | A readiness list (ride confirmed, backup ride when winter weather is forecast, checklist done, questions written), clinic phone you can tap to call, one-tap pre-written text reminder to the driver, weather for that day, primary and backup rides, attached checklist, related tasks, notes, questions, one-click backup-plan creation, Add to calendar (rides included in the event). |
+| **Storm plan** | One printable page for the coming 7 days: each appointment with its ride and backup ride (driver phone and pickup time), that day's forecast, what to do if a ride falls through, who to call, and help arranged this week. Made for the fridge, in case phones or internet go down. |
+| **Works offline** | After the first visit the whole app is saved on the device (service worker), so it opens and works with no connection. An offline banner explains what still works; live weather shows the last forecast downloaded. It can also be installed to the home screen. |
 | **Winter planning** | Live forecast from Open-Meteo (current conditions + 7 days), or a clearly labeled **demo forecast**. Appointments next to their day's forecast, snowfall chart, backup ride planning, user-defined transportation reminders, checklist progress, logistics due this week. Error state with retry and demo fallback. |
 | **Care team** | Caregiver profiles (add/edit/remove) with Call and Text links, a menu badge counting open help requests, weekly availability (the ride form warns when a driver isn't usually free at the pickup time), shared week schedule, quick help requests (ride, groceries, meal, snow clearing), task filters, "I'll do it" claiming for caregivers, completion chart, activity timeline. |
 | **Checklists** | Reusable templates (create/edit/delete), checklists from a template or blank, attach to an appointment, add/remove/check items, progress bars. |
@@ -76,6 +78,8 @@ The app opens with fictional data and the demo guide in the bottom-right corner.
 6. **Complete the checklist (2:15–2:35).** On the appointment page, tick the remaining checklist items. The progress bar fills and the dashboard updates.
 7. **Generate the prep sheet (2:35–3:00).** Click **Prep sheet**. Show the grouped questions, the ride and weather summary, then **Print** or **Copy text**.
 
+**Bonus, if there's time:** turn off Wi-Fi and reload. WarmPath still opens, shows the offline banner, and the **Storm plan** still prints. That's the point: storms knock out internet.
+
 To start over, use **Reset demo data** in the guide or in Settings.
 
 ## How the code is organized
@@ -117,15 +121,16 @@ src/
 
 ## Testing
 
-- **Automated:** `npm test` runs 21 unit tests covering readiness rules, repeating-appointment dates (including across daylight saving), blank workspaces, question categorization, note splitting, heads-up alert rules, delete cleanup rules, caregiver availability, calendar export (escaping and line folding) and backup validation. GitHub runs them before every deploy. One of these tests caught a real bug: the demo data shared one settings object between resets.
+- **Automated:** `npm test` runs 24 unit tests covering care-coverage counts, readiness rules, repeating-appointment dates (including across daylight saving), blank workspaces, question categorization, note splitting, heads-up alert rules, delete cleanup rules, caregiver availability, calendar export (escaping and line folding) and backup validation. GitHub runs them before every deploy. One of these tests caught a real bug: the demo data shared one settings object between resets.
 - **Type checking:** `npm run build` runs the TypeScript compiler with strict settings. It passes with no errors.
-- **Manual, in a browser:** the full 7-step demo, form validation, create/edit/delete, search, calendar views, persistence after reload, live weather, the weather error state (forced with an invalid location), city search, text size, high contrast, delete with Undo, the driver-availability warning, adding a repeating appointment by clicking a calendar day, the readiness list, call/text link contents, editing the patient profile, blank workspace and reset back to the demo, calendar export content, rejection of a damaged backup file, page titles, and a 375 px phone layout with no horizontal scrolling on any page.
+- **Manual, in a browser:** the full 7-step demo, form validation, create/edit/delete, search, calendar views, persistence after reload, live weather, the weather error state (forced with an invalid location), city search, text size, high contrast, delete with Undo, the driver-availability warning, adding a repeating appointment by clicking a calendar day, the readiness list, call/text link contents, editing the patient profile, blank workspace and reset back to the demo, calendar export content, rejection of a damaged backup file, page titles, offline use (the built site with its server stopped: every page, including the on-demand chart pages, still opened), the storm plan, the care coverage card, and a 375 px phone layout with no horizontal scrolling on any page.
 
 There are no automated end-to-end or screen-reader tests yet.
 
 ## Known limitations
 
 - **Single device only.** Data lives in this browser's localStorage. The patient/caregiver switch is a simulation on one device. There is no real multi-user sync, login or sharing.
+- **Offline needs one visit online first.** The app saves itself on the first visit. Live weather offline is the last forecast downloaded and may be out of date.
 - **No external notifications.** Reminders appear inside the app (Heads up panel) only. No push, SMS or email.
 - **The forecast reaches 14 days ahead.** Later appointments show no weather.
 - **Keyword-based question sorting** can put an unusual question in the wrong group. It never changes the question's wording.

@@ -8,13 +8,16 @@ import { Appointments } from './pages/Appointments';
 import { AppointmentDetail } from './pages/AppointmentDetail';
 import { Checklists } from './pages/Checklists';
 import { Prep } from './pages/Prep';
+import { StormPlan } from './pages/StormPlan';
 import { SettingsPage } from './pages/Settings';
 import { Empty } from './components/ui';
 import { Compass } from 'lucide-react';
 
 // The two pages with charts load on demand so the charting library isn't in the first download.
-const Winter = lazy(() => import('./pages/Winter').then((m) => ({ default: m.Winter })));
-const CareTeam = lazy(() => import('./pages/CareTeam').then((m) => ({ default: m.CareTeam })));
+// If a page's file can't be downloaded (e.g. offline before it was ever saved), show a message instead of a blank screen.
+const failed = () => ({ default: () => <Empty icon={<Compass size={18} />} title="This page couldn't load">Check your internet connection, then <button className="underline" onClick={() => location.reload()}>reload</button>.</Empty> });
+const Winter = lazy(() => import('./pages/Winter').then((m) => ({ default: m.Winter }), failed));
+const CareTeam = lazy(() => import('./pages/CareTeam').then((m) => ({ default: m.CareTeam }), failed));
 
 // HashRouter keeps routing working on any static host without server rewrites.
 export function App() {
@@ -38,6 +41,7 @@ export function App() {
               <Route path="/care-team" element={<CareTeam />} />
               <Route path="/checklists" element={<Checklists />} />
               <Route path="/prep" element={<Prep />} />
+              <Route path="/storm-plan" element={<StormPlan />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<Empty icon={<Compass size={18} />} title="Page not found"><Link className="underline" to="/">Back to today</Link></Empty>} />
             </Routes>

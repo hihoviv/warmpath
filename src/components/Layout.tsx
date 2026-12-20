@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { CalendarDays, ClipboardCheck, FileText, Home, Menu, Settings as Cog, Snowflake, Users, X, Compass } from 'lucide-react';
+import { useOnline } from '../hooks/useOnline';
+import { CalendarDays, ClipboardCheck, CloudSnow, FileText, Home, Menu, WifiOff, Settings as Cog, Snowflake, Users, X, Compass } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { Avatar } from './ui';
 import { DemoGuide } from './DemoGuide';
@@ -10,6 +11,7 @@ const NAV = [
   { to: '/', label: 'Today', icon: Home },
   { to: '/appointments', label: 'Appointments', icon: CalendarDays },
   { to: '/winter', label: 'Winter planning', icon: Snowflake },
+  { to: '/storm-plan', label: 'Storm plan', icon: CloudSnow },
   { to: '/care-team', label: 'Care team', icon: Users },
   { to: '/checklists', label: 'Checklists', icon: ClipboardCheck },
   { to: '/prep', label: 'Prep sheet', icon: FileText },
@@ -111,6 +113,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const { data: { settings }, saveError } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const firstLoad = useRef(true);
+  const online = useOnline();
   const { pathname } = useLocation();
 
   // Apply accessibility preferences to the whole document.
@@ -181,6 +184,12 @@ export function Layout({ children }: { children: ReactNode }) {
             </p>
           )}
           {/* key restarts the entrance animation on every page change */}
+          {!online && (
+            <p role="status" className="no-print mb-5 flex items-start gap-2 rounded-md border border-line bg-mist px-4 py-2.5 text-sm text-ink-soft">
+              <WifiOff size={16} className="mt-0.5 shrink-0" aria-hidden />
+              <span><strong className="font-semibold text-ink">You're offline.</strong> WarmPath still works, and changes are saved on this device. Live weather shows the last forecast downloaded.</span>
+            </p>
+          )}
           <div key={pathname} className="page">{children}</div>
         </div>
       </main>

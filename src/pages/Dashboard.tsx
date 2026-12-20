@@ -4,11 +4,13 @@ import { ArrowRight, Bell, CalendarPlus, Car, ClipboardList, Clock, ListPlus, Ma
 import { useStore } from '../store/AppStore';
 import { useEditor } from '../components/Editors';
 import { useWeather } from '../hooks/useWeather';
+import { useOnline } from '../hooks/useOnline';
 import { buildAlerts } from '../services/alerts';
 import { describe, isSnowy, temp, wind, travelNote } from '../services/weather';
-import { Avatar, Empty, Section, Segmented } from '../components/ui';
+import { Avatar, Empty, Progress, Section, Segmented } from '../components/ui';
 import { ChecklistCard, ReadinessChip, ReadinessList, Snowfall, TaskRow, TransportLine, WeatherChip, WeatherIcon, transportLabel } from '../components/shared';
 import { readiness } from '../services/readiness';
+import { impact } from '../services/impact';
 import { fmtDate, fmtTime, relDay, ymd } from '../utils/date';
 
 function greeting() {
@@ -20,6 +22,7 @@ export function Dashboard() {
   const { data, me, personName, setSettings } = useStore();
   const open = useEditor();
   const weather = useWeather();
+  const online = useOnline();
   const { settings } = data;
   const w = settings.widgets;
   const [taskFilter, setTaskFilter] = useState<'all' | 'mine'>(me.role === 'caregiver' ? 'mine' : 'all');
@@ -73,6 +76,8 @@ export function Dashboard() {
         </section>
       )}
 
+      <CoverageSummary />
+
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         {w.nextAppointment && (
           <section aria-label="Next appointment" className="card rise relative overflow-hidden p-6 xl:col-span-2">
@@ -124,7 +129,7 @@ export function Dashboard() {
           <section aria-label="Local weather" className="card rise flex flex-col bg-gradient-to-b from-frost/70 to-card p-6">
             <div className="flex items-center justify-between">
               <p className="eyebrow">Weather · {settings.location.name.split(',')[0]}</p>
-              <span className={`chip ${weather.demo ? 'bg-amber-wash text-amber' : 'bg-teal-wash text-teal-deep'}`}>{weather.demo ? 'Demo data' : 'Live'}</span>
+              <span className={`chip ${weather.demo ? 'bg-amber-wash text-amber' : 'bg-teal-wash text-teal-deep'}`}>{weather.demo ? 'Demo data' : online ? 'Live' : 'Last saved'}</span>
             </div>
             {weather.loading ? (
               <div className="mt-6 space-y-3" aria-busy="true" aria-label="Loading weather">
@@ -249,5 +254,37 @@ export function Dashboard() {
         <Empty icon={<ClipboardList size={18} />} title="All dashboard widgets are hidden"><Link to="/settings" className="underline">Choose widgets in Settings</Link></Empty>
       )}
     </div>
+  );
+}
+
+/** How much of the next month is arranged. Counts only: WarmPath does not score health or risk. */
+function CoverageSummary() {
+  const { data } = useStore();
+  const weather = useWeather();
+  const { stats, helpers } = impact(data, new Date(), weather.forDate);
+  if (stats.every((s) => s.total === 0)) return null;
+  return (
+    <section aria-labelledby="coverage-h" className="card rise mb-6 p-5">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="coverage-h" className="text-lg">Care coverage <span className="font-sans text-sm font-normal text-ink-faint">· next 30 days</span></h2>
+        <p className="text-sm text-ink-soft">{helpers} {helpers === 1 ? 'person is' : 'people are'} helping</p>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.label}>
+            <dt className="text-sm text-ink-soft">{s.label}</dt>
+            <dd className="mt-1">
+              {s.total === 0 ? <span className="text-sm text-ink-faint">None needed</span> : (
+                <>
+                  <span className={`display text-2xl ${s.done < s.total ? 'text-amber' : 'text-teal-deep'}`}>{s.done}</span>
+                  <span className="text-sm text-ink-soft"> of {s.total}</span>
+                  <div className="mt-1.5"><Progress value={s.done / s.total} label={`${s.label}: ${s.done} of ${s.total}`} /></div>
+                </>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

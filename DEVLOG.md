@@ -140,3 +140,27 @@ Readiness list and badge, clicking Jan 4 created 4 visits three weeks apart (all
 - All motion is off when **Reduce motion** is on in Settings or in the device's own settings; snowfall is also hidden in High contrast.
 
 Verified in the browser: page fade and stagger finish, the menu highlight lands on the right item, the dialog animates and still focuses its first field, Reduce motion disables page animation and snowfall, the mobile menu slides in, no sideways scrolling at 375 px. 21 tests pass.
+
+## Session 5: December 20, 2026 (features for judges)
+
+**AI assistance used:** Claude suggested features likely to stand out; I picked three.
+
+| Feature | What it does |
+|---|---|
+| **Works offline** | A service worker saves every built file on the first visit (the build writes the exact file list into `sw.js`; no new packages). The app then opens and works with no connection. Weather is network-first with the last forecast as fallback. Offline banner, install-to-home-screen manifest and icons. |
+| **Storm plan** | A printable one-page plan for the next 7 days: rides, backups with phone numbers, forecast, "if a ride falls through", who to call, help arranged. |
+| **Care coverage** | Dashboard counts for the next 30 days: confirmed rides, backup rides on winter-weather days, help requests with a volunteer, fully ready appointments, number of helpers. Counts only, no health scoring. 3 new tests. |
+
+### Bugs found while testing offline
+
+- **Chart pages failed offline.** They were saved, but the server sends `Vary: Origin`, and the browser's module requests include an Origin header, so the cache lookup missed. Fixed with `ignoreVary`.
+- **A failed page download left a blank screen.** It now shows "This page couldn't load" with a reload button.
+- `vite preview` used the wrong base path, so it didn't match the live site. Fixed so preview tests the real setup.
+
+### Verified
+
+With the built site's server stopped: all 9 pages opened from the saved copy, and the offline banner appeared. A new version replaced the old saved copy and cleaned it up. 24 tests pass.
+
+### Not verified
+
+Installing to a phone home screen, printing the storm plan on paper, and switching off real Wi-Fi (I stopped the server and simulated the browser's offline signal instead).
