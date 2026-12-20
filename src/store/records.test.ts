@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextRepeat, removeRecord, upsertRecord } from './records';
+import { nextRepeat, removeRecord, shiftRides, upsertRecord } from './records';
 import { buildBlankData, buildDemoData, DEMO_APPT_ID } from '../data/demo';
 import { parseBackup } from '../services/storage';
 
@@ -44,5 +44,16 @@ describe('record helpers', () => {
     expect(nextRepeat(t, '2027-01-20')!.due).toBe('2027-01-25'); // finished two weeks late
     expect(nextRepeat(t, '2027-01-04')!.id).not.toBe(t.id);
     expect(nextRepeat({ ...t, repeatDays: undefined }, '2027-01-04')).toBeNull();
+  });
+
+  it('moving an appointment moves its rides and asks drivers to reconfirm', () => {
+    const d = buildDemoData();
+    const hour = 3600000;
+    const moved = shiftRides(d.transports, DEMO_APPT_ID, 2 * hour);
+    const before = d.transports.filter((t) => t.appointmentId === DEMO_APPT_ID);
+    expect(moved).toHaveLength(before.length);
+    expect(new Date(moved[0].pickupTime).getTime() - new Date(before[0].pickupTime).getTime()).toBe(2 * hour);
+    expect(moved.every((t) => t.status === 'requested')).toBe(true);
+    expect(shiftRides(d.transports, DEMO_APPT_ID, 0)).toEqual([]);
   });
 });

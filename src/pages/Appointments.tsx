@@ -34,7 +34,7 @@ export function Appointments() {
     const now = Date.now();
     return data.appointments
       .filter((a) => {
-        const isPast = a.status === 'completed' || new Date(a.start).getTime() + a.durationMin * 60000 < now;
+        const isPast = a.status !== 'scheduled' || new Date(a.start).getTime() + a.durationMin * 60000 < now;
         if (filter === 'upcoming' && isPast) return false;
         if (filter === 'past' && !isPast) return false;
         if (!q) return true;
@@ -64,7 +64,7 @@ export function Appointments() {
   const Pill = ({ a }: { a: Appointment }) => (
     <Link
       to={`/appointments/${a.id}`}
-      className={`block truncate rounded px-1.5 py-0.5 text-xs ${a.status === 'completed' ? 'bg-mist text-ink-faint line-through' : 'bg-teal-wash text-teal-deep hover:bg-teal hover:text-white'}`}
+      className={`block truncate rounded px-1.5 py-0.5 text-xs ${a.status !== 'scheduled' ? 'bg-mist text-ink-faint line-through' : 'bg-teal-wash text-teal-deep hover:bg-teal hover:text-white'}`}
       title={`${a.title} at ${fmtTime(a.start, s)}`}
     >
       <span className="hidden font-medium xl:inline">{fmtTime(a.start, s)} </span>{a.title}
@@ -125,9 +125,9 @@ export function Appointments() {
               </div>
               <div className="space-y-1.5">
                 {appts.map((a) => (
-                  <Link key={a.id} to={`/appointments/${a.id}`} className={`block rounded-md border-l-[3px] px-2 py-1.5 text-xs ${a.status === 'completed' ? 'border-line bg-mist text-ink-faint' : 'border-teal bg-teal-wash/60 hover:bg-teal-wash'}`}>
+                  <Link key={a.id} to={`/appointments/${a.id}`} className={`block rounded-md border-l-[3px] px-2 py-1.5 text-xs ${a.status !== 'scheduled' ? 'border-line bg-mist text-ink-faint' : 'border-teal bg-teal-wash/60 hover:bg-teal-wash'}`}>
                     <span className="block font-semibold">{fmtTime(a.start, s)}</span>
-                    <span className={a.status === 'completed' ? 'line-through' : ''}>{a.title}</span>
+                    <span className={a.status !== 'scheduled' ? 'line-through' : ''}>{a.title}</span>
                   </Link>
                 ))}
                 {appts.length === 0 && <p className="text-xs text-ink-faint">—</p>}
@@ -190,7 +190,7 @@ export function Appointments() {
                 <p className="text-sm text-ink-soft">{fmtTime(a.start, s)}</p>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 font-medium">{a.title}{a.status === 'completed' && <span className="chip bg-mist text-ink-soft"><CheckCircle2 size={12} /> Completed</span>}</p>
+                <p className="flex items-center gap-2 font-medium">{a.title}{a.status === 'completed' && <span className="chip bg-mist text-ink-soft"><CheckCircle2 size={12} /> Completed</span>}{a.status === 'cancelled' && <span className="chip bg-mist text-ink-soft">Cancelled</span>}{a.status === 'postponed' && <span className="chip bg-amber-wash text-amber">Postponed: needs a new date</span>}</p>
                 <p className="truncate text-sm text-ink-soft">{a.clinic ? `${a.clinic} · ` : ''}{a.location}</p>
               </div>
               <WeatherChip day={weather.forDate(ymd(a.start))} />

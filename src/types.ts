@@ -28,8 +28,10 @@ export interface Appointment {
   durationMin: number;
   notes: string;
   questions: string[];
-  status: 'scheduled' | 'completed';
+  status: 'scheduled' | 'completed' | 'cancelled' | 'postponed';
   clinicPhone?: string; // optional so older saved data stays valid
+  noQuestions?: boolean; // "no questions this time" satisfies the readiness check
+  seriesId?: string; // shared by appointments created together as a repeating series
 }
 
 export type TransportMode = 'caregiver' | 'rideshare' | 'transit' | 'volunteer' | 'shuttle' | 'other';
@@ -44,7 +46,9 @@ export interface Transport {
   pickupTime: string; // ISO datetime
   pickupAddress: string;
   notes: string;
-  status: 'requested' | 'confirmed' | 'cancelled';
+  status: 'requested' | 'confirmed' | 'declined' | 'cancelled'; // declined = driver can't do it
+  direction?: 'there' | 'home'; // optional so older saved data stays valid (treated as 'there')
+  flexible?: boolean; // ride home: "call when ready" instead of a fixed time
 }
 
 export type TaskCategory = 'transport' | 'grocery' | 'meal' | 'errand' | 'household' | 'paperwork' | 'other';
@@ -60,6 +64,7 @@ export interface Task {
   status: 'open' | 'done';
   createdBy: ID;
   completedAt: string | null;
+  accepted?: boolean; // false = assigned by someone else and not yet accepted; missing = accepted (older data)
   repeatDays?: number; // 7, 14 or 28; optional so older saved data stays valid
 }
 
@@ -111,6 +116,8 @@ export interface Settings {
   widgets: Record<WidgetKey, boolean>;
   perspectiveId: ID; // whose point of view the simulated app shows
   showGuide: boolean;
+  lastBackupAt?: string; // when a backup file was last downloaded
+  simpleView?: boolean; // big-text Today screen with only the essentials
   welcomed?: boolean; // first-visit welcome screen seen; optional for older saved data
 }
 

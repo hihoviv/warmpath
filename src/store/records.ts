@@ -1,4 +1,4 @@
-import type { AppData, Task } from '../types';
+import type { AppData, Task, Transport } from '../types';
 import { addDays, fromYmd, uid, ymd } from '../utils/date';
 
 export type Collection = 'people' | 'appointments' | 'transports' | 'tasks' | 'checklists' | 'templates' | 'reminders';
@@ -39,4 +39,15 @@ export function nextRepeat(task: Task, today: string): Task | null {
   let due = fromYmd(task.due);
   do due = addDays(due, task.repeatDays); while (ymd(due) < today);
   return { ...task, id: uid(), due: ymd(due), status: 'open', completedAt: null };
+}
+
+/**
+ * When an appointment moves, its rides move by the same amount. A confirmed ride goes back
+ * to "requested": the driver agreed to the old time, not the new one.
+ */
+export function shiftRides(transports: Transport[], appointmentId: string, deltaMs: number): Transport[] {
+  if (!deltaMs) return [];
+  return transports
+    .filter((t) => t.appointmentId === appointmentId && (t.status === 'requested' || t.status === 'confirmed'))
+    .map((t) => ({ ...t, pickupTime: new Date(new Date(t.pickupTime).getTime() + deltaMs).toISOString(), status: 'requested' }));
 }

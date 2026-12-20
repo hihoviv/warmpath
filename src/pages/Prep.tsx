@@ -10,6 +10,7 @@ import { TRANSPORT_MODES } from '../components/forms';
 import { Empty, PageHeader } from '../components/ui';
 import { DEMO_APPT_ID } from '../data/demo';
 import { fmtDate, fmtTime, ymd } from '../utils/date';
+import { isActiveRide, rideName } from '../services/rides';
 
 export function Prep() {
   const { data, personName, markVisited } = useStore();
@@ -26,7 +27,7 @@ export function Prep() {
   if (!a) return <><PageHeader eyebrow="Prep sheet" title="Appointment preparation" /><div className="card"><Empty icon={<FileText size={18} />} title="Add an appointment first"><Link to="/appointments" className="underline">Go to the calendar</Link></Empty></div></>;
 
   // Build the sheet from the user's own data only.
-  const rides = data.transports.filter((t) => t.appointmentId === a.id && t.status !== 'cancelled').sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'primary' ? -1 : 1));
+  const rides = data.transports.filter((t) => t.appointmentId === a.id && isActiveRide(t)).sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'primary' ? -1 : 1));
   const day = weather.forDate(ymd(a.start));
   const checklist = data.checklists.find((c) => c.appointmentId === a.id);
   const tasks = data.tasks.filter((t) => t.appointmentId === a.id);
@@ -41,7 +42,7 @@ export function Prep() {
       lines: rides.length
         ? rides.map((r) => {
             const phone = data.people.find((p) => p.id === r.driverId)?.phone;
-            return `${r.kind === 'backup' ? 'Backup' : 'Primary'}: ${transportLabel(r, personName)} (${TRANSPORT_MODES.find((m) => m.value === r.mode)?.label.toLowerCase()}), pickup ${fmtTime(r.pickupTime, s)} from ${r.pickupAddress}${phone ? `, ${phone}` : ''}, ${r.status}${r.notes ? `. ${r.notes}` : ''}`;
+            return `${rideName(r)}: ${transportLabel(r, personName)} (${TRANSPORT_MODES.find((m) => m.value === r.mode)?.label.toLowerCase()}), pickup ${r.flexible ? `around ${fmtTime(r.pickupTime, s)}, call when ready,` : fmtTime(r.pickupTime, s)} from ${r.pickupAddress}${phone ? `, ${phone}` : ''}, ${r.status}${r.notes ? `. ${r.notes}` : ''}`;
           })
         : ['No ride has been planned yet.'],
     },
@@ -77,7 +78,7 @@ export function Prep() {
           <div className="min-w-[16rem] flex-1">
             <label htmlFor="prep-appt" className="label">Appointment</label>
             <select id="prep-appt" className="field" value={a.id} onChange={(e) => setParams({ appointment: e.target.value })}>
-              {choices.map((x) => <option key={x.id} value={x.id}>{x.title} · {fmtDate(x.start, s)}{x.status === 'completed' ? ' (completed)' : ''}</option>)}
+              {choices.map((x) => <option key={x.id} value={x.id}>{x.title} · {fmtDate(x.start, s)}{x.status !== 'scheduled' ? ` (${x.status})` : ''}</option>)}
             </select>
           </div>
           <Link to={`/appointments/${a.id}`} className="btn-ghost">Edit notes and questions</Link>

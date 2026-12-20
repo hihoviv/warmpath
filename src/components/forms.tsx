@@ -2,9 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { Appointment, Task, TaskCategory, Transport, TransportMode } from '../types';
 import { useStore } from '../store/AppStore';
-import { repeatStarts, toLocalInput, uid, ymd } from '../utils/date';
+import { addDays, fmtDate, fmtTime, repeatStarts, toLocalInput, uid, ymd } from '../utils/date';
+import { shiftRides } from '../store/records';
 import { ConfirmDelete, Field } from './ui';
-import { isAvailableAt } from '../utils/availability';
+import { isAvailableAt, isAvailableBetween, overlaps, tripWindow } from '../utils/availability';
+import { isActiveRide, rideName } from '../services/rides';
 
 export const TASK_CATEGORIES: { value: TaskCategory; label: string }[] = [
   { value: 'transport', label: 'Transportation' },
@@ -43,25 +45,35 @@ function FormActions({ onCancel, onDelete, submitLabel }: { onCancel: () => void
 
 export const PHONE_RE = /^[\d\s()+.-]{7,20}$/;
 
-export function AppointmentForm({ initial, defaultStart: presetStart, onDone }: { initial?: Appointment; defaultStart?: string; onDone: (savedId?: string) => void }) {
-  const { upsert, remove } = useStore();
+export function AppointmentForm({ initial, copyFrom, defaultStart: presetStart, onDone }: { initial?: Appointment; copyFrom?: Appointment; defaultStart?: string; onDone: (savedId?: string) => void }) {
+  const { data, upsert, remove } = useStore();
   const defaultStart = new Date();
   defaultStart.setDate(defaultStart.getDate() + 1);
   defaultStart.setHours(10, 0, 0, 0);
+  const src = initial ?? copyFrom; // a copy starts with the same details, one week later
+  const copyStart = copyFrom && addDays(new Date(copyFrom.start), 7).toISOString();
   const [f, setF] = useState({
-    title: initial?.title ?? '',
-    clinic: initial?.clinic ?? '',
-    location: initial?.location ?? '',
-    start: toLocalInput(initial?.start ?? presetStart ?? defaultStart.toISOString()),
-    clinicPhone: initial?.clinicPhone ?? '',
+    title: src?.title ?? '',
+    clinic: src?.clinic ?? '',
+    location: src?.location ?? '',
+    start: toLocalInput(initial?.start ?? copyStart ?? presetStart ?? defaultStart.toISOString()),
+    clinicPhone: src?.clinicPhone ?? '',
     repeatWeeks: '0',
     repeatCount: '4',
-    durationMin: String(initial?.durationMin ?? 60),
-    notes: initial?.notes ?? '',
+    durationMin: String(src?.durationMin ?? 60),
+    notes: src?.notes ?? '',
     questions: initial?.questions.length ? initial.questions : [''],
+    noQuestions: initial?.noQuestions ?? false,
+    applyToSeries: false,
   });
   const [errors, setErrors] = useState<Errors>({});
-  const set = (k: keyof typeof f, v: string | string[]) => setF((x) => ({ ...x, [k]: v }));
+  const set = (k: keyof typeof f, v: string | string[] | boolean) => setF((x) => ({ ...x, [k]: v }));
+
+  // Saved clinics: every distinct place already used, so it isn't typed again.
+  const clinics = [...new Map(data.appointments.filter((a) => a.location).map((a) => [`${a.clinic}|${a.location}`, a])).values()];
+  const laterInSeries = initial?.seriesId
+    ? data.appointments.filter((a) => a.seriesId === initial.seriesId && a.id !== initial.id && a.start > initial.start && a.status === 'scheduled')
+    : [];
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -88,15 +100,32 @@ export function AppointmentForm({ initial, defaultStart: presetStart, onDone }: 
       questions: f.questions.map((q) => q.trim()).filter(Boolean),
       status: initial?.status ?? 'scheduled',
       clinicPhone: f.clinicPhone.trim(),
+      ...(f.noQuestions ? { noQuestions: true } : {}),
+      ...(initial?.seriesId ? { seriesId: initial.seriesId } : {}),
     };
     if (!initial && weeks) {
-      // Treatment cycles: one record per visit, each editable on its own afterwards.
+      // Treatment cycles: one record per visit, linked by a series id so they can be edited together later.
+      const seriesId = uid();
       repeatStarts(appt.start, weeks, count).forEach((start, i) =>
-        upsert('appointments', { ...appt, id: i ? uid() : appt.id, start }, i ? undefined : `added ${count} repeating appointments "${appt.title}"`));
+        upsert('appointments', { ...appt, id: i ? uid() : appt.id, start, seriesId }, i ? undefined : `added ${count} repeating appointments "${appt.title}"`));
       onDone(appt.id);
       return;
     }
-    upsert('appointments', appt, initial ? `updated "${appt.title}"` : `added appointment "${appt.title}"`);
+    const moved = initial ? new Date(appt.start).getTime() - new Date(initial.start).getTime() : 0;
+    if (moved && initial?.status === 'postponed') appt.status = 'scheduled'; // a new date ends the postponement
+    upsert('appointments', appt, !initial ? `added appointment "${appt.title}"` : moved ? `rescheduled "${appt.title}" to ${fmtDate(appt.start, data.settings)}, ${fmtTime(appt.start, data.settings)}` : `updated "${appt.title}"`);
+    shiftRides(data.transports, appt.id, moved).forEach((t) => upsert('transports', t));
+    if (f.applyToSeries) {
+      const t = new Date(appt.start);
+      for (const other of laterInSeries) {
+        const start = new Date(other.start);
+        start.setHours(t.getHours(), t.getMinutes(), 0, 0); // same time of day, own date
+        const iso = start.toISOString();
+        upsert('appointments', { ...other, title: appt.title, clinic: appt.clinic, location: appt.location, clinicPhone: appt.clinicPhone, durationMin: appt.durationMin, notes: appt.notes, start: iso });
+        shiftRides(data.transports, other.id, start.getTime() - new Date(other.start).getTime()).forEach((r) => upsert('transports', r));
+      }
+      upsert('appointments', appt, `updated "${appt.title}" and ${laterInSeries.length} later visits in the series`);
+    }
     onDone(appt.id);
   }
 
@@ -113,6 +142,14 @@ export function AppointmentForm({ initial, defaultStart: presetStart, onDone }: 
           <input id="a-dur" type="number" min={5} max={720} className="field" value={f.durationMin} onChange={(e) => set('durationMin', e.target.value)} />
         </Field>
       </div>
+      {!initial && clinics.length > 0 && (
+        <Field label="Saved clinic" htmlFor="a-saved" hint="Fills in the clinic, address and phone from an earlier appointment.">
+          <select id="a-saved" className="field" value="" onChange={(e) => { const c = clinics[Number(e.target.value)]; if (c) setF((x) => ({ ...x, clinic: c.clinic, location: c.location, clinicPhone: c.clinicPhone ?? '' })); }}>
+            <option value="">Choose a saved clinic…</option>
+            {clinics.map((c, i) => <option key={i} value={i}>{c.clinic || c.location}{c.clinic ? ` · ${c.location}` : ''}</option>)}
+          </select>
+        </Field>
+      )}
       <Field label="Clinic or department" htmlFor="a-clinic">
         <input id="a-clinic" className="field" value={f.clinic} onChange={(e) => set('clinic', e.target.value)} placeholder="Optional" />
       </Field>
@@ -162,7 +199,18 @@ export function AppointmentForm({ initial, defaultStart: presetStart, onDone }: 
           ))}
         </div>
         <button type="button" className="btn-ghost mt-2 px-2" onClick={() => set('questions', [...f.questions, ''])}><Plus size={16} /> Add question</button>
+        <label className="mt-1 flex items-center gap-2 text-sm text-ink-soft">
+          <input type="checkbox" className="h-4 w-4 accent-[var(--teal)]" checked={f.noQuestions} onChange={(e) => set('noQuestions', e.target.checked)} />
+          No questions this time
+        </label>
       </fieldset>
+      {laterInSeries.length > 0 && (
+        <label className="flex items-start gap-2 rounded-md bg-mist p-3 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--teal)]" checked={f.applyToSeries} onChange={(e) => set('applyToSeries', e.target.checked)} />
+          <span>Also apply to the {laterInSeries.length} later {laterInSeries.length === 1 ? 'visit' : 'visits'} in this series
+            <span className="block text-xs text-ink-soft">Name, clinic, address, phone, duration, notes and time of day. Each visit keeps its own date and questions.</span></span>
+        </label>
+      )}
       <FormActions
         onCancel={() => onDone()}
         submitLabel={initial ? 'Save changes' : 'Add appointment'}
@@ -213,7 +261,10 @@ export function TaskForm({ initial, defaults, onDone }: { initial?: Task; defaul
     };
     const who = data.people.find((p) => p.id === task.assigneeId)?.name;
     const assignedChanged = task.assigneeId && task.assigneeId !== initial?.assigneeId;
-    upsert('tasks', task, assignedChanged ? `assigned "${task.title}" to ${who}` : initial ? `updated task "${task.title}"` : `added task "${task.title}"`);
+    // Assigning someone else asks them to accept; assigning yourself is an acceptance.
+    if (assignedChanged) task.accepted = task.assigneeId === me.id;
+    else if (initial?.accepted !== undefined && task.assigneeId) task.accepted = initial.accepted;
+    upsert('tasks', task, assignedChanged ? (task.accepted ? `took on "${task.title}"` : `asked ${who} to do "${task.title}"`) : initial ? `updated task "${task.title}"` : `added task "${task.title}"`);
     onDone();
   }
 
@@ -281,9 +332,11 @@ export function TransportForm({ initial, defaults, onDone }: { initial?: Transpo
     pickupAddress: base.pickupAddress ?? 'Home',
     notes: base.notes ?? '',
     status: base.status ?? ('requested' as Transport['status']),
+    direction: base.direction ?? ('there' as 'there' | 'home'),
+    flexible: base.flexible ?? false,
   });
   const [errors, setErrors] = useState<Errors>({});
-  const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const set = (k: keyof typeof f, v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
   const drivers = data.people.filter((p) => p.role === 'caregiver');
   const upcoming = data.appointments.filter((a) => a.status === 'scheduled' || a.id === base.appointmentId).sort((a, b) => a.start.localeCompare(b.start));
 
@@ -291,9 +344,30 @@ export function TransportForm({ initial, defaults, onDone }: { initial?: Transpo
   const pickupIso = f.pickupTime && !isNaN(new Date(f.pickupTime).getTime()) ? new Date(f.pickupTime).toISOString() : '';
   const chosen = drivers.find((d) => d.id === f.driverId);
   const freeDrivers = drivers.filter((d) => d.canDrive && isAvailableAt(d, pickupIso));
-  const driverHint = !chosen || !pickupIso ? (freeDrivers.length ? `Available at that time: ${freeDrivers.map((d) => d.name.split(' ')[0]).join(', ')}` : undefined)
-    : isAvailableAt(chosen, pickupIso) ? `${chosen.name.split(' ')[0]} is usually available then.`
-    : `Outside ${chosen.name.split(' ')[0]}'s usual availability. Check with them first.`;
+  // Check the whole trip, not just the pickup moment, and look for the driver's other rides at the same time.
+  const tripAppt = data.appointments.find((a) => a.id === f.appointmentId);
+  const trip = pickupIso ? tripWindow(pickupIso, f.direction, tripAppt?.start) : null;
+  const clash = chosen && trip ? data.transports.find((t) => t.id !== initial?.id && t.driverId === chosen.id && isActiveRide(t)
+    && overlaps(trip, tripWindow(t.pickupTime, t.direction, data.appointments.find((a) => a.id === t.appointmentId)?.start))) : undefined;
+  const first = chosen?.name.split(' ')[0];
+  const span = trip ? `${fmtTime(trip.start, data.settings)}–${fmtTime(trip.end, data.settings)}` : '';
+  const driverHint = !chosen || !trip ? (freeDrivers.length ? `Available at that time: ${freeDrivers.map((d) => d.name.split(' ')[0]).join(', ')}` : undefined)
+    : [
+      isAvailableBetween(chosen, trip.start, trip.end) ? `${first} is usually available for the whole trip (${span}).` : `Outside ${first}'s usual availability for the whole trip (${span}). Check with them first.`,
+      clash ? `${first} already has a ride then${data.appointments.find((a) => a.id === clash.appointmentId) ? ` (${data.appointments.find((a) => a.id === clash.appointmentId)!.title})` : ''}.` : '',
+    ].filter(Boolean).join(' ');
+
+  // A ride home starts at the clinic when the visit ends.
+  function onDirectionChange(dir: 'there' | 'home') {
+    const a = data.appointments.find((x) => x.id === f.appointmentId);
+    setF((x) => ({
+      ...x, direction: dir,
+      ...(a && !initial ? {
+        pickupTime: toLocalInput(dir === 'home' ? new Date(new Date(a.start).getTime() + a.durationMin * 60000).toISOString() : new Date(new Date(a.start).getTime() - 60 * 60000).toISOString()),
+        pickupAddress: dir === 'home' ? a.location : 'Home',
+      } : {}),
+    }));
+  }
 
   function onAppointmentChange(id: string) {
     const a = data.appointments.find((x) => x.id === id);
@@ -320,9 +394,11 @@ export function TransportForm({ initial, defaults, onDone }: { initial?: Transpo
       pickupAddress: f.pickupAddress.trim() || 'Home',
       notes: f.notes.trim(),
       status: f.status,
+      direction: f.direction,
+      ...(f.direction === 'home' && f.flexible ? { flexible: true } : {}),
     };
     const apptTitle = data.appointments.find((a) => a.id === t.appointmentId)?.title ?? 'an appointment';
-    upsert('transports', t, initial ? `updated a ride for "${apptTitle}"` : `added a ${t.kind} ride for "${apptTitle}"`);
+    upsert('transports', t, initial ? `updated a ride for "${apptTitle}"` : `added a ${rideName(t).toLowerCase()} for "${apptTitle}"`);
     onDone();
   }
 
@@ -334,6 +410,18 @@ export function TransportForm({ initial, defaults, onDone }: { initial?: Transpo
           {upcoming.map((a) => <option key={a.id} value={a.id}>{a.title} · {new Date(a.start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</option>)}
         </select>
       </Field>
+      <fieldset>
+        <legend className="label">Trip</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {(['there', 'home'] as const).map((k) => (
+            <label key={k} className={`cursor-pointer rounded-md border px-3 py-2.5 text-sm ${f.direction === k ? 'border-teal bg-teal-wash' : 'border-line'}`}>
+              <input type="radio" name="direction" className="sr-only" checked={f.direction === k} onChange={() => onDirectionChange(k)} />
+              <span className="font-medium">{k === 'there' ? 'To the appointment' : 'Home afterward'}</span>
+              <span className="block text-xs text-ink-soft">{k === 'there' ? 'Pickup before the visit' : 'Pickup when the visit ends'}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <fieldset>
         <legend className="label">Plan type</legend>
         <div className="grid grid-cols-2 gap-2">
@@ -370,17 +458,24 @@ export function TransportForm({ initial, defaults, onDone }: { initial?: Transpo
         )}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Pickup time" htmlFor="r-time" error={errors.pickupTime}>
+        <Field label={f.direction === 'home' && f.flexible ? 'Expected pickup time' : 'Pickup time'} htmlFor="r-time" error={errors.pickupTime}>
           <input id="r-time" type="datetime-local" className="field" value={f.pickupTime} onChange={(e) => set('pickupTime', e.target.value)} />
         </Field>
         <Field label="Status" htmlFor="r-status">
           <select id="r-status" className="field" value={f.status} onChange={(e) => set('status', e.target.value)}>
             <option value="requested">Requested</option>
             <option value="confirmed">Confirmed</option>
+            <option value="declined">Driver unavailable</option>
             <option value="cancelled">Cancelled</option>
           </select>
         </Field>
       </div>
+      {f.direction === 'home' && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--teal)]" checked={f.flexible} onChange={(e) => set('flexible', e.target.checked)} />
+          <span>Flexible pickup: the patient calls when the visit is over<span className="block text-xs text-ink-soft">Visits often run long. The time above is only an estimate.</span></span>
+        </label>
+      )}
       <Field label="Pickup address" htmlFor="r-addr">
         <input id="r-addr" className="field" value={f.pickupAddress} onChange={(e) => set('pickupAddress', e.target.value)} />
       </Field>

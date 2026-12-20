@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarPlus, Car, MessageSquare, Phone, CheckCircle2, ClipboardList, Clock, FileText, ListPlus, MapPin, Pencil, RotateCcw, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Ban, CalendarClock, CalendarPlus, Copy, Car, MessageSquare, Phone, CheckCircle2, ClipboardList, Clock, FileText, ListPlus, MapPin, Pencil, RotateCcw, ShieldCheck } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { useEditor } from '../components/Editors';
 import { useWeather } from '../hooks/useWeather';
@@ -9,6 +9,7 @@ import { Empty, Section } from '../components/ui';
 import { ChecklistCard, ReadinessList, Snowfall, TaskRow, TransportLine, WeatherIcon, exportToCalendar } from '../components/shared';
 import { readiness } from '../services/readiness';
 import { fmtDate, fmtTime, relDay, smsHref, telHref, uid, ymd } from '../utils/date';
+import { isActiveRide, isHomeRide, rideName } from '../services/rides';
 
 export function AppointmentDetail() {
   const { id } = useParams();
@@ -24,13 +25,14 @@ export function AppointmentDetail() {
   }
 
   const rides = data.transports.filter((t) => t.appointmentId === a.id).sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'primary' ? -1 : 1));
-  const hasBackup = rides.some((t) => t.kind === 'backup' && t.status !== 'cancelled');
+  const hasBackup = rides.some((t) => t.kind === 'backup' && isActiveRide(t));
   const checklist = data.checklists.find((c) => c.appointmentId === a.id);
   const tasks = data.tasks.filter((t) => t.appointmentId === a.id).sort((x, y) => x.due.localeCompare(y.due));
   const day = weather.forDate(ymd(a.start));
   const note = day && travelNote(day);
   const end = new Date(new Date(a.start).getTime() + a.durationMin * 60000);
-  const completed = a.status === 'completed';
+  const closed = a.status !== 'scheduled'; // completed, cancelled or postponed: nothing left to arrange
+  const activeRides = rides.filter(isActiveRide);
 
   function attachTemplate() {
     const t = data.templates.find((x) => x.id === templateId);
@@ -46,7 +48,7 @@ export function AppointmentDetail() {
         <div aria-hidden className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-frost blur-2xl" />
         <div className="relative flex flex-wrap items-start justify-between gap-6">
           <div>
-            <p className="eyebrow mb-2">{completed ? 'Completed appointment' : relDay(a.start)}</p>
+            <p className="eyebrow mb-2">{{ completed: 'Completed appointment', cancelled: 'Cancelled', postponed: 'Postponed: needs a new date', scheduled: relDay(a.start) }[a.status]}</p>
             <h1 className="text-3xl font-normal md:text-[2.5rem] md:leading-tight">{a.title}</h1>
             {a.clinic && <p className="mt-1 text-lg text-ink-soft">{a.clinic}</p>}
             <div className="mt-5 flex flex-col gap-2 text-sm sm:flex-row sm:gap-6">
@@ -57,17 +59,28 @@ export function AppointmentDetail() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button className="btn-secondary" onClick={() => open({ type: 'appointment', initial: a })}><Pencil size={15} /> Edit</button>
-            <button
-              className="btn-secondary"
-              onClick={() => upsert('appointments', { ...a, status: completed ? 'scheduled' : 'completed' }, completed ? `reopened "${a.title}"` : `marked "${a.title}" as completed`)}
-            >
-              {completed ? <><RotateCcw size={15} /> Reopen</> : <><CheckCircle2 size={15} /> Mark completed</>}
-            </button>
+            {closed ? (
+              <button className="btn-secondary" onClick={() => upsert('appointments', { ...a, status: 'scheduled' }, `reopened "${a.title}"`)}><RotateCcw size={15} /> {a.status === 'completed' ? 'Reopen' : 'Back on schedule'}</button>
+            ) : (
+              <>
+                <button className="btn-secondary" onClick={() => upsert('appointments', { ...a, status: 'completed' }, `marked "${a.title}" as completed`)}><CheckCircle2 size={15} /> Mark completed</button>
+                <button className="btn-secondary" onClick={() => upsert('appointments', { ...a, status: 'postponed' }, `postponed "${a.title}"`)}><CalendarClock size={15} /> Postpone</button>
+                <button className="btn-secondary" onClick={() => upsert('appointments', { ...a, status: 'cancelled' }, `cancelled "${a.title}"`)}><Ban size={15} /> Cancel visit</button>
+              </>
+            )}
+            <button className="btn-secondary" onClick={() => open({ type: 'appointment', copyFrom: a })}><Copy size={15} /> Duplicate</button>
             <button className="btn-secondary" onClick={() => exportToCalendar(data, [a], personName, `${a.title.replace(/[^\w-]+/g, '-').toLowerCase()}.ics`)}><CalendarPlus size={15} /> Add to calendar</button>
             <Link to={`/prep?appointment=${a.id}`} className="btn-primary"><FileText size={15} /> Prep sheet</Link>
           </div>
         </div>
-        {!completed && <div className="relative mt-6 border-t border-line pt-4"><ReadinessList items={readiness(data, a, day)} /></div>}
+        {!closed && <div className="relative mt-6 border-t border-line pt-4"><ReadinessList items={readiness(data, a, day)} /></div>}
+        {(a.status === 'cancelled' || a.status === 'postponed') && activeRides.length > 0 && (
+          <div role="status" className="relative mt-6 flex flex-wrap items-center gap-3 rounded-md bg-amber-wash px-4 py-3 text-sm text-amber">
+            <span className="font-medium">{activeRides.length} {activeRides.length === 1 ? 'ride is' : 'rides are'} still booked for this visit. Let the {activeRides.length === 1 ? 'driver' : 'drivers'} know.</span>
+            <button className="btn-secondary ml-auto py-1.5" onClick={() => { activeRides.forEach((t) => upsert('transports', { ...t, status: 'cancelled' })); upsert('appointments', a, `cancelled the rides for "${a.title}"`); }}>Cancel its rides</button>
+          </div>
+        )}
+        {a.status === 'postponed' && <p className="relative mt-3 text-sm text-ink-soft">Choose <strong>Edit</strong> and set the new date. Rides move with it, and drivers are asked to confirm again.</p>}
       </header>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
@@ -97,20 +110,20 @@ export function AppointmentDetail() {
         <Section
           title="Transportation"
           className="xl:col-span-2"
-          action={<button className="btn-ghost px-2 text-sm" onClick={() => open({ type: 'transport', defaults: { appointmentId: a.id, kind: rides.some((r) => r.kind === 'primary') ? 'backup' : 'primary' } })}>Add ride</button>}
+          action={<button className="btn-ghost px-2 text-sm" onClick={() => open({ type: 'transport', defaults: { appointmentId: a.id, kind: rides.some((r) => r.kind === 'primary' && !isHomeRide(r) && isActiveRide(r)) ? 'backup' : 'primary' } })}>Add ride</button>}
         >
           {rides.length ? <div className="divide-y divide-line/70">{rides.map((t) => <TransportLine key={t.id} t={t} />)}</div> : <Empty icon={<Car size={18} />} title="No ride planned yet" />}
-          {!completed && rides.some((t) => t.status !== 'cancelled' && data.people.find((p) => p.id === t.driverId)?.phone) && (
+          {!closed && rides.some((t) => isActiveRide(t) && data.people.find((p) => p.id === t.driverId)?.phone) && (
             <div className="mt-3 flex flex-wrap gap-2">
-              {rides.filter((t) => t.status !== 'cancelled').map((t) => {
+              {rides.filter((t) => isActiveRide(t)).map((t) => {
                 const driver = data.people.find((p) => p.id === t.driverId);
                 if (!driver?.phone) return null;
-                const msg = `Hi ${driver.name.split(' ')[0]}, a reminder about the ${t.kind === 'backup' ? 'backup ' : ''}ride to ${a.title} on ${fmtDate(a.start, s)}: pickup at ${fmtTime(t.pickupTime, s)} from ${t.pickupAddress}. Thank you!`;
-                return <a key={t.id} href={smsHref(driver.phone, msg)} className="btn-secondary py-1.5 text-sm"><MessageSquare size={15} /> Text {driver.name.split(' ')[0]} a reminder</a>;
+                const msg = `Hi ${driver.name.split(' ')[0]}, a reminder about the ${rideName(t).toLowerCase()} ${isHomeRide(t) ? 'from' : 'to'} ${a.title} on ${fmtDate(a.start, s)}: pickup ${t.flexible ? `around ${fmtTime(t.pickupTime, s)} (I'll call when I'm done)` : `at ${fmtTime(t.pickupTime, s)}`} from ${t.pickupAddress}. Thank you!`;
+                return <a key={t.id} href={smsHref(driver.phone, msg)} className="btn-secondary py-1.5 text-sm"><MessageSquare size={15} /> Text {driver.name.split(' ')[0]} about the {rideName(t).toLowerCase()}</a>;
               })}
             </div>
           )}
-          {!completed && !hasBackup && (
+          {!closed && !hasBackup && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed border-teal/50 bg-teal-wash/40 px-4 py-3">
               <p className="flex items-center gap-2 text-sm"><ShieldCheck size={16} className="text-teal" aria-hidden />No backup plan yet{note ? ', and the forecast shows winter weather' : ''}.</p>
               <button className="btn-primary" onClick={() => open({ type: 'transport', defaults: { appointmentId: a.id, kind: 'backup', mode: 'rideshare' } })}>Create backup plan</button>
@@ -144,7 +157,12 @@ export function AppointmentDetail() {
         <Section title="Questions for the healthcare team" className="xl:col-span-2">
           {a.questions.length ? (
             <ol className="list-decimal space-y-1.5 pl-5 text-sm marker:text-ink-faint">{a.questions.map((q, i) => <li key={i}>{q}</li>)}</ol>
-          ) : <p className="text-sm text-ink-faint">No questions yet. Use Edit to add them, then turn them into a prep sheet.</p>}
+          ) : a.noQuestions ? <p className="text-sm text-ink-soft">No questions this time.</p> : (
+            <div className="text-sm text-ink-faint">
+              <p>No questions yet. Use Edit to add them, then turn them into a prep sheet.</p>
+              <button className="btn-ghost -ml-2 mt-1 px-2 text-sm" onClick={() => upsert('appointments', { ...a, noQuestions: true }, `noted no questions for "${a.title}"`)}>No questions this time</button>
+            </div>
+          )}
         </Section>
       </div>
     </div>

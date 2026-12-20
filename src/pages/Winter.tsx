@@ -9,6 +9,7 @@ import { describe, snow, temp, travelNote, wind } from '../services/weather';
 import { Empty, PageHeader, Progress, Section, Segmented } from '../components/ui';
 import { TaskRow, TransportLine, WeatherChip, WeatherIcon } from '../components/shared';
 import { addDays, daysBetween, fmtDate, fmtTime, fromYmd, relDay, uid, ymd } from '../utils/date';
+import { isActiveRide, isHomeRide } from '../services/rides';
 
 export function Winter() {
   const { data, setSettings } = useStore();
@@ -18,7 +19,7 @@ export function Winter() {
   const f = weather.forecast;
 
   const upcoming = data.appointments.filter((a) => a.status === 'scheduled' && new Date(a.start) >= addDays(new Date(), -1)).sort((a, b) => a.start.localeCompare(b.start));
-  const backups = data.transports.filter((t) => t.kind === 'backup' && t.status !== 'cancelled' && upcoming.some((a) => a.id === t.appointmentId));
+  const backups = data.transports.filter((t) => t.kind === 'backup' && !isHomeRide(t) && isActiveRide(t) && upcoming.some((a) => a.id === t.appointmentId));
   const withoutBackup = upcoming.filter((a) => !backups.some((b) => b.appointmentId === a.id));
   const soonTasks = data.tasks.filter((t) => t.status === 'open' && daysBetween(new Date(), fromYmd(t.due)) <= 7).sort((a, b) => a.due.localeCompare(b.due));
   const lists = data.checklists.filter((c) => upcoming.some((a) => a.id === c.appointmentId));
@@ -38,9 +39,10 @@ export function Winter() {
       <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
         <span className={`chip ${weather.demo ? 'bg-amber-wash text-amber' : 'bg-teal-wash text-teal-deep'}`}>{weather.demo ? 'Simulated demo forecast' : 'Live · Open-Meteo'}</span>
         <span>{s.location.name}</span>
-        {f && !weather.demo && <span className="text-ink-faint">· updated {fmtTime(f.fetchedAt, s)}</span>}
+        {f && !weather.demo && <span className="text-ink-faint">· updated {relDay(f.fetchedAt).toLowerCase()} {fmtTime(f.fetchedAt, s)}</span>}
         {!weather.demo && <button className="btn-ghost px-2 py-1 text-xs" onClick={weather.retry} aria-label="Refresh weather"><RefreshCw size={13} /> Refresh</button>}
         <Link to="/settings" className="text-xs underline decoration-line underline-offset-2 hover:text-ink">Change location</Link>
+        <span className="basis-full text-xs text-ink-faint">One forecast for {s.location.name.split(',')[0]}. Conditions near a clinic in another town may be different, so check its local forecast too.</span>
       </div>
 
       {weather.loading && (

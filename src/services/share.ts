@@ -1,19 +1,19 @@
+/** Phone numbers and addresses that appear in the text, so the preview can offer to hide them. */
+export interface Sensitive { phones?: string[]; addresses?: string[] }
+export interface ShareRequest { title: string; text: string; sensitive: Sensitive }
+
 /**
- * Hand text to the person to send however they like. On phones this opens the system share
- * sheet (Messages, WhatsApp, email…); elsewhere it copies to the clipboard. WarmPath never sends anything itself.
+ * Opens the share preview (see ShareDialog). From there the person sends it with the phone's
+ * share sheet or copies it. WarmPath never sends anything itself.
  */
-export async function shareText(title: string, text: string): Promise<'shared' | 'copied' | 'cancelled' | 'shown'> {
-  const touch = window.matchMedia('(pointer: coarse)').matches;
-  if (touch && navigator.share) {
-    try { await navigator.share({ title, text }); return 'shared'; }
-    catch (e) { if ((e as Error).name === 'AbortError') return 'cancelled'; }
-  }
-  try { await navigator.clipboard.writeText(text); return 'copied'; }
-  catch {
-    // Clipboard blocked: show the text so it can be copied by hand (see ShareFallback).
-    window.dispatchEvent(new CustomEvent('warmpath:share-fallback', { detail: { title, text } }));
-    return 'shown';
-  }
+export function shareText(title: string, text: string, sensitive: Sensitive = {}) {
+  window.dispatchEvent(new CustomEvent<ShareRequest>('warmpath:share', { detail: { title, text, sensitive } }));
 }
 
-export const shareMessage = { shared: '', cancelled: '', shown: '', copied: 'Copied. Paste it into a text or group chat.' } as const;
+/** Replace each listed value with "[hidden]". Pure, so it can be tested. */
+export function redact(text: string, values: string[]): string {
+  return values
+    .filter((v) => v && v.trim().length > 2)
+    .sort((a, b) => b.length - a.length) // longest first, so a phone inside an address can't break it
+    .reduce((t, v) => t.split(v).join('[hidden]'), text);
+}

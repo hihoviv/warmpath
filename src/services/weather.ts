@@ -45,6 +45,16 @@ export const temp = (c: number, unit: 'F' | 'C') => `${Math.round(unit === 'F' ?
 export const wind = (kmh: number, unit: 'F' | 'C') => (unit === 'F' ? `${Math.round(kmh / 1.609)} mph` : `${Math.round(kmh)} km/h`);
 export const snow = (cm: number, unit: 'F' | 'C') => (unit === 'F' ? `${(cm / 2.54).toFixed(1)} in` : `${cm.toFixed(1)} cm`);
 
+/**
+ * When the data was produced, from the response itself. An offline copy from the service worker
+ * then shows its real age instead of "just now".
+ */
+export function observedAt(localTime: unknown, offsetSec: unknown): string | null {
+  if (typeof localTime !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(localTime) || typeof offsetSec !== 'number') return null;
+  const ms = Date.parse(`${localTime}:00Z`) - offsetSec * 1000; // the API gives local time plus the UTC offset
+  return isNaN(ms) ? null : new Date(ms).toISOString();
+}
+
 export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal): Promise<Forecast> {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
     '&current=temperature_2m,weather_code,wind_speed_10m' +
@@ -56,7 +66,7 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
   if (!j.daily?.time) throw new Error('Weather service returned an unexpected response');
   return {
     source: 'live',
-    fetchedAt: new Date().toISOString(),
+    fetchedAt: observedAt(j.current?.time, j.utc_offset_seconds) ?? new Date().toISOString(),
     current: { tempC: j.current.temperature_2m, code: j.current.weather_code, windKmh: j.current.wind_speed_10m },
     daily: (j.daily.time as string[]).map((date, i) => ({
       date,

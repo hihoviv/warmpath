@@ -224,3 +224,36 @@ The share sheet on a real phone (my test browser is desktop).
 ### Not verified
 
 Hearing the speech. My test browser has no voices installed, so check it on a real computer.
+
+## Session 8: December 20, 2026 (fixing real-world problems from a review)
+
+**AI assistance used:** Claude, given an outside review of real-world problems and asked to "find solutions for all of these and ways to integrate them in the website."
+
+| Problem from the review | What I did |
+|---|---|
+| No cross-device coordination | Didn't fake sync. Added **Send [caregiver] their week**, which turns their 7-day agenda into a message. The "simulated profiles" label stays. |
+| Missed reminders when the app is closed | Calendar export now includes alerts 1 day and 2 hours before, so the phone's calendar does the reminding. Settings explains this. |
+| A requested backup counted as arranged | Readiness now has three states: done, waiting for confirmation, missing. Coverage, alerts and the storm plan count confirmed rides only. Added a "Driver unavailable" status. |
+| Too much manual entry | Saved clinics (address and phone filled in from past visits), Duplicate appointment, and editing a whole series at once. |
+| Overwhelming interface | **Simple view** on Today: big text, next visit, who's driving, large Call buttons, read aloud. |
+| Return rides overlooked | Rides are "to the appointment" or "home afterward", with an optional flexible "call when ready" pickup. Readiness checks for a ride home. |
+| Weather uses only one location | Partly solved: the page names the forecast's place and says a clinic elsewhere may differ. Per-clinic forecasts are listed as a limitation. |
+| Personal info in shares | Every share opens a preview with Hide phone numbers / Hide addresses and a forwarding warning. |
+
+Smaller items: availability checked over the whole trip and for overlapping rides by the same driver; "No questions this time"; postponed and cancelled statuses; rescheduling moves the rides and asks drivers to confirm again; the forecast's real update time (also correct for the offline copy); a backup reminder plus a request for persistent storage; and accept/decline for assigned tasks.
+
+### Found while testing
+
+- JavaScript's date parser turned nonsense text into the year 2000, so the forecast time check now verifies the format first. A unit test caught this.
+- The dashboard's All/Mine task filter didn't reset when switching person (the same bug fixed on the Week page in session 7).
+- Two identical "Text Jordan a reminder" buttons; each now names its ride.
+
+### Verified in the browser
+
+Readiness showing "waiting for confirmation" for the requested ride home; the whole-trip warning for Jordan (free until 12:00, ride home 12:30–1:15); postponing, then rescheduling, which moved both rides an hour and set them back to Requested; Jordan's week preview with addresses hidden; Sam accepting a task; and Simple view at 375 px.
+
+40 tests pass.
+
+### Not verified
+
+The calendar alarms actually going off on a phone, the phone share sheet (my test browser has no touch screen), and the persistent-storage request (browsers decide quietly).

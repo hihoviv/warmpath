@@ -41,7 +41,7 @@ export function QuickSearch({ pages }: { pages: { to: string; label: string; ico
     { id: 'a-ride', group: 'Actions', label: 'Request a ride', hint: 'new transportation', icon: <Car size={16} />, run: go(() => edit({ type: 'transport' })) },
     ...pages.map((p) => ({ id: `p-${p.to}`, group: 'Pages', label: p.label, hint: 'page', icon: <p.icon size={16} />, run: go(() => navigate(p.to)) })),
     ...[...data.appointments].sort((a, b) => a.start.localeCompare(b.start)).map((a) => ({
-      id: `ap-${a.id}`, group: 'Appointments', label: a.title, hint: `${fmtDate(a.start, s)}${a.clinic ? ` · ${a.clinic}` : ''}${a.status === 'completed' ? ' · completed' : ''}`,
+      id: `ap-${a.id}`, group: 'Appointments', label: a.title, hint: `${fmtDate(a.start, s)}${a.clinic ? ` · ${a.clinic}` : ''}${a.status !== 'scheduled' ? ` · ${a.status}` : ''}`,
       icon: <CalendarDays size={16} />, run: go(() => navigate(`/appointments/${a.id}`)),
     })),
     ...data.tasks.map((t) => ({

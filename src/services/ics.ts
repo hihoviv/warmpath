@@ -11,6 +11,8 @@ export const escapeIcs = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '
 // shortcut: counts characters, not bytes, so lines with accented letters may run a few bytes long; calendars tolerate this.
 export const fold = (line: string) => line.length <= 75 ? line : line.slice(0, 75) + (line.slice(75).match(/.{1,74}/g) ?? []).map((part) => '\r\n ' + part).join('');
 
+const alarm = (trigger: string, text: string) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `TRIGGER:${trigger}`, `DESCRIPTION:${escapeIcs(text)}`, 'END:VALARM'];
+
 export interface IcsEvent { appt: Appointment; description: string }
 
 export function toIcs(events: IcsEvent[], now = new Date()): string {
@@ -27,6 +29,9 @@ export function toIcs(events: IcsEvent[], now = new Date()): string {
       `SUMMARY:${escapeIcs(appt.title)}`,
       `LOCATION:${escapeIcs([appt.clinic, appt.location].filter(Boolean).join(', '))}`,
       `DESCRIPTION:${escapeIcs(description)}`,
+      // Reminders live in the phone's calendar, so they still go off when WarmPath is closed.
+      ...alarm('-P1D', `Tomorrow: ${appt.title}`),
+      ...alarm('-PT2H', `In 2 hours: ${appt.title}`),
       'END:VEVENT',
     );
   }

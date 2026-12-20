@@ -39,6 +39,13 @@ WarmPath puts it in one place and connects it to the weather forecast, so a fami
 | **Settings** | Patient profile, text size (4 levels), high contrast, reduced motion, in-app reminder preferences, °F/°C, date and time format, preferred location (city search), dashboard widget toggles, backup download and restore (validated before anything is replaced), demo reset, and a blank workspace for use beyond the demo. All saved. |
 | **Perspectives** | Switch between the patient (Elena) and three caregivers (Jordan, Sam, Priya) to see each person's view. |
 | **Feedback and Undo** | Every change is confirmed in a small message that screen readers announce. Right after a delete, **Undo** brings everything back, including rides and reminders that were removed with it. |
+| **Rides done honestly** | A ride is **Requested**, **Confirmed**, **Driver unavailable** or **Cancelled**, and only a confirmed ride counts as arranged: the readiness list shows "waiting for confirmation", and Care coverage counts confirmed backups only. Each ride is **to the appointment** or **home afterward**, and a ride home can be **flexible** ("call when ready") because visits run long. The ride form checks the driver's availability for the **whole trip**, not just the pickup minute, and warns when the driver already has another ride at that time. |
+| **Changes of plan** | Appointments can be **postponed** or **cancelled** (with a reminder to tell the drivers, and one click to cancel the rides). Changing the date logs "rescheduled to…", moves the rides by the same amount, and sets confirmed rides back to Requested because the driver agreed to the old time. Repeating visits are linked as a **series**: one edit can update all later visits. **Duplicate** copies an appointment a week later, and **Saved clinic** fills in the address and phone from earlier visits. **No questions this time** counts as done. |
+| **Accepting tasks** | Assigning a task to someone else asks them to accept it ("Waiting for Sam to accept"). In their view they get **Accept** or **Can't do it**, which turns it back into an open request. Care coverage only counts accepted help. |
+| **Share preview** | Everything shared (storm plan, help requests, a caregiver's week) opens a preview first, with **Hide phone numbers** and **Hide addresses** switches and a reminder that messages can be forwarded. **Send [caregiver] their week** on the Care team page turns that person's 7-day agenda into a message, as an honest substitute for real sync. |
+| **Reminders when closed** | Calendar export (.ics) includes alerts 1 day and 2 hours before each appointment, so the phone's own calendar reminds people even when WarmPath isn't open. |
+| **Simple view** | A big-text Today screen with only the essentials: next appointment, who is driving, large **Call** buttons, what's still to do, and Read aloud. |
+| **Backup reminder** | Settings shows when the last backup was made, and Today gives a heads-up once it's a week old. Downloading a backup also asks the browser to keep WarmPath's storage from being cleared automatically. |
 | **Demo walkthrough** | A floating guide with 7 steps. Each checkmark is based on real app data (for example, step 4 ticks only when a backup ride actually exists). |
 
 ## Run it locally
@@ -126,7 +133,7 @@ src/
 
 ## Testing
 
-- **Automated:** `npm test` runs 27 unit tests covering the weekly agenda (ordering and caregiver filtering), repeating tasks, care-coverage counts, readiness rules, repeating-appointment dates (including across daylight saving), blank workspaces, question categorization, note splitting, heads-up alert rules, delete cleanup rules, caregiver availability, calendar export (escaping and line folding) and backup validation. GitHub runs them before every deploy. One of these tests caught a real bug: the demo data shared one settings object between resets.
+- **Automated:** `npm test` runs 40 unit tests covering whole-trip availability and overlapping rides, requested vs confirmed rides (readiness, alerts and coverage), moving rides when an appointment is rescheduled, task acceptance, share redaction, calendar alarms, forecast timestamps, the weekly agenda (ordering and caregiver filtering), repeating tasks, care-coverage counts, readiness rules, repeating-appointment dates (including across daylight saving), blank workspaces, question categorization, note splitting, heads-up alert rules, delete cleanup rules, caregiver availability, calendar export (escaping and line folding) and backup validation. GitHub runs them before every deploy. One of these tests caught a real bug: the demo data shared one settings object between resets.
 - **Type checking:** `npm run build` runs the TypeScript compiler with strict settings. It passes with no errors.
 - **Manual, in a browser:** the full 7-step demo, form validation, create/edit/delete, search, calendar views, persistence after reload, live weather, the weather error state (forced with an invalid location), city search, text size, high contrast, delete with Undo, the driver-availability warning, adding a repeating appointment by clicking a calendar day, the readiness list, call/text link contents, editing the patient profile, blank workspace and reset back to the demo, calendar export content, rejection of a damaged backup file, page titles, offline use (the built site with its server stopped: every page, including the on-demand chart pages, still opened), the storm plan, the care coverage card, and a 375 px phone layout with no horizontal scrolling on any page.
 
@@ -134,9 +141,11 @@ There are no automated end-to-end or screen-reader tests yet.
 
 ## Known limitations
 
-- **Single device only.** Data lives in this browser's localStorage. The patient/caregiver switch is a simulation on one device. There is no real multi-user sync, login or sharing.
+- **Single device only.** Data lives in this browser's localStorage. The patient/caregiver switch is a simulation on one device. There is no real multi-user sync, login or sharing. Sending people their week as a message is the workaround.
 - **Offline needs one visit online first.** The app saves itself on the first visit. Live weather offline is the last forecast downloaded and may be out of date.
-- **No external notifications.** Reminders appear inside the app (Heads up panel) only. No push, SMS or email.
+- **No push notifications.** In-app reminders appear only while WarmPath is open. For reminders when it's closed, export to calendar; the alerts then come from the phone's calendar. A calendar copy doesn't update itself when plans change, so export again after changes.
+- **One forecast location.** Weather is for the preferred location only. A clinic in another town may have different conditions, and the page says so.
+- **Trip length is estimated.** A ride home is assumed to take 45 minutes when checking driver availability.
 - **The forecast reaches 14 days ahead.** Later appointments show no weather.
 - **Keyword-based question sorting** can put an unusual question in the wrong group. It never changes the question's wording.
 - **Not for real health data.** The prototype has no encryption, accounts or compliance work. Use fictional information only.

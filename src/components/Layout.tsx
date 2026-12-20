@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { NavLink, useLocation } from 'react-router-dom';
 import { useOnline } from '../hooks/useOnline';
 import { QuickSearch, openSearch } from './QuickSearch';
-import { ShareFallback } from './ShareFallback';
+import { ShareDialog } from './ShareDialog';
 import { Welcome } from './Welcome';
 import { CalendarDays, ClipboardCheck, CloudSnow, FileText, Home, ListChecks, Menu, Moon, Search, Sun, WifiOff, Settings as Cog, Snowflake, Users, X, Compass } from 'lucide-react';
 import { useStore } from '../store/AppStore';
@@ -225,7 +225,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
       <DemoGuide />
       <QuickSearch pages={NAV} />
-      <ShareFallback />
+      <ShareDialog />
       <Welcome />
       <Toast />
     </div>

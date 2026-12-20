@@ -25,4 +25,12 @@ describe('ics export', () => {
     expect(ics).toContain('LOCATION:Lakeview\\, 1 Main St\\; Suite 2');
     expect(ics.endsWith('END:VCALENDAR')).toBe(true);
   });
+
+  it('adds reminders 1 day and 2 hours before, inside the event', () => {
+    const ics = toIcs([{ appt, description: '' }]);
+    expect(ics.match(/BEGIN:VALARM/g)).toHaveLength(2);
+    expect(ics).toContain('TRIGGER:-P1D');
+    expect(ics).toContain('TRIGGER:-PT2H');
+    expect(ics.indexOf('END:VALARM')).toBeLessThan(ics.indexOf('END:VEVENT'));
+  });
 });

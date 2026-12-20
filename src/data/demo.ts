@@ -75,6 +75,7 @@ export function buildDemoData(): AppData {
     ],
     transports: [
       { id: 't-1', appointmentId: DEMO_APPT_ID, kind: 'primary', mode: 'caregiver', driverId: 'c-jordan', driverName: '', pickupTime: at(3, 8, 30), pickupAddress: 'Home', notes: 'Jordan will warm up the car 10 minutes before.', status: 'confirmed' },
+      { id: 't-home', appointmentId: DEMO_APPT_ID, kind: 'primary', mode: 'caregiver', driverId: 'c-jordan', driverName: '', pickupTime: at(3, 12, 30), pickupAddress: '1200 Northshore Ave, Suite 300, Minneapolis, MN', notes: 'Infusions sometimes run long.', status: 'requested', direction: 'home', flexible: true },
       { id: 't-2', appointmentId: 'a-lab', kind: 'primary', mode: 'caregiver', driverId: 'c-sam', driverName: '', pickupTime: at(6, 7, 25), pickupAddress: 'Home', notes: '', status: 'requested' },
     ],
     tasks: [
@@ -82,6 +83,7 @@ export function buildDemoData(): AppData {
       { id: 'k-2', title: 'Shovel and salt the front walkway', details: 'Before 8 a.m. on appointment days.', category: 'household', assigneeId: 'c-sam', due: day(3), appointmentId: DEMO_APPT_ID, status: 'open', createdBy: PATIENT_ID, completedAt: null },
       { id: 'k-3', title: 'Drop off a frozen meal', details: '', category: 'meal', assigneeId: null, due: day(4), appointmentId: null, status: 'open', createdBy: PATIENT_ID, completedAt: null },
       { id: 'k-4', title: 'Fax signed form to the clinic', details: 'Form is on the kitchen counter.', category: 'paperwork', assigneeId: 'c-jordan', due: day(-1), appointmentId: null, status: 'done', createdBy: PATIENT_ID, completedAt: at(-1, 15) },
+      { id: 'k-6', title: 'Bring a warm blanket and thermos to the infusion', details: 'The infusion room runs cold.', category: 'errand', assigneeId: 'c-sam', due: day(3), appointmentId: DEMO_APPT_ID, status: 'open', createdBy: PATIENT_ID, completedAt: null, accepted: false },
       { id: 'k-5', title: 'Refill windshield washer fluid', details: '', category: 'errand', assigneeId: 'c-jordan', due: day(-3), appointmentId: null, status: 'done', createdBy: 'c-jordan', completedAt: at(-3, 10) },
     ],
     checklists: [

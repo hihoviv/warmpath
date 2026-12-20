@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Download, MapPin, Search, Upload } from 'lucide-react';
+import { CalendarPlus, Download, MapPin, Search, Upload } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { Settings, WidgetKey } from '../types';
 import { useStore } from '../store/AppStore';
 import { searchPlaces, type Place } from '../services/weather';
@@ -66,6 +67,10 @@ export function SettingsPage() {
             <Toggle id="n-tr" label="Rides" description="Missing or unconfirmed rides within three days." checked={s.notifications.transportReminders} onChange={(v) => setSettings({ notifications: { ...s.notifications, transportReminders: v } })} />
             <Toggle id="n-task" label="Tasks" description="Overdue tasks and open help requests." checked={s.notifications.taskReminders} onChange={(v) => setSettings({ notifications: { ...s.notifications, taskReminders: v } })} />
             <Toggle id="n-wx" label="Weather travel notes" description="Snow, ice or wind forecast on appointment days." checked={s.notifications.weatherNotes} onChange={(v) => setSettings({ notifications: { ...s.notifications, weatherNotes: v } })} />
+          </div>
+          <div className="mt-4 flex items-start gap-3 rounded-md bg-mist p-3 text-sm">
+            <CalendarPlus size={16} className="mt-0.5 shrink-0 text-teal" aria-hidden />
+            <p><span className="font-medium">Reminders when WarmPath is closed:</span> use <Link to="/appointments" className="underline">Export to calendar</Link>. Each appointment comes with alerts 1 day and 2 hours before, and your phone's calendar shows them even when this page isn't open.</p>
           </div>
         </Section>
 
@@ -161,7 +166,13 @@ function LocationSetting() {
 }
 
 function Backup() {
-  const { data, replaceData } = useStore();
+  const { data, replaceData, setSettings } = useStore();
+  const last = data.settings.lastBackupAt;
+  function download() {
+    downloadFile(`warmpath-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json');
+    setSettings({ lastBackupAt: new Date().toISOString() });
+    navigator.storage?.persist?.(); // ask the browser not to clear WarmPath's data when space runs low
+  }
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
 
@@ -182,14 +193,15 @@ function Backup() {
     <Section title="Backup and restore">
       <p className="mb-4 text-sm text-ink-soft">Your information lives only in this browser. Download a backup file to keep a copy or move it to another device.</p>
       <div className="flex flex-wrap gap-2">
-        <button className="btn-secondary" onClick={() => downloadFile(`warmpath-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json')}>
+        <button className="btn-secondary" onClick={download}>
           <Download size={15} /> Download backup
         </button>
         <button className="btn-secondary" onClick={() => input.current?.click()}><Upload size={15} /> Restore from file</button>
         <input ref={input} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-hidden onChange={restore} />
       </div>
       {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error} Nothing was changed.</p>}
-      <p className="mt-3 text-xs text-ink-faint">Restoring replaces everything currently in WarmPath on this device.</p>
+      <p className="mt-3 text-sm">{last ? <>Last backup: {fmtDate(last, data.settings)}. You'll get a heads-up on Today when it is a week old.</> : <span className="text-amber">No backup yet. Clearing browser data would erase your plan.</span>}</p>
+      <p className="mt-1 text-xs text-ink-faint">Restoring replaces everything currently in WarmPath on this device.</p>
     </Section>
   );
 }

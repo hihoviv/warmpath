@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CloudSnow, Info, Printer, Share2 } from 'lucide-react';
-import { shareMessage, shareText } from '../services/share';
+import { shareText } from '../services/share';
 import type { Transport } from '../types';
 import { useStore } from '../store/AppStore';
 import { useWeather } from '../hooks/useWeather';
@@ -9,12 +9,13 @@ import { transportLabel } from '../components/shared';
 import { TRANSPORT_MODES } from '../components/forms';
 import { Empty, PageHeader } from '../components/ui';
 import { addDays, fmtDate, fmtTime, ymd } from '../utils/date';
+import { isActiveRide, isHomeRide } from '../services/rides';
 
 const DAYS = 7;
 
 /** A one-page, printable plan for the coming week: who drives, who to call, what's arranged. Logistics only. */
 export function StormPlan() {
-  const { data, personName, notify } = useStore();
+  const { data, personName } = useStore();
   const weather = useWeather();
   const s = data.settings;
   const now = new Date();
@@ -36,7 +37,7 @@ export function StormPlan() {
     const mode = TRANSPORT_MODES.find((m) => m.value === t.mode)?.label ?? t.mode;
     const who = transportLabel(t, personName) || mode;
     const phone = t.mode === 'caregiver' ? phoneOf(t.driverId) : undefined;
-    return `${who}${phone ? `, ${phone}` : ''} · pickup ${fmtTime(t.pickupTime, s)}${t.pickupAddress ? ` from ${t.pickupAddress}` : ''}${t.status === 'requested' ? ' · not confirmed yet' : ''}`;
+    return `${who}${phone ? `, ${phone}` : ''} · pickup ${t.flexible ? `around ${fmtTime(t.pickupTime, s)}, call when ready` : fmtTime(t.pickupTime, s)}${t.pickupAddress ? ` from ${t.pickupAddress}` : ''}${t.status === 'requested' ? ' · NOT CONFIRMED YET' : ''}`;
   };
 
   // Same content as the printed page, as plain text for a group chat.
@@ -44,24 +45,25 @@ export function StormPlan() {
     const lines = [`Storm plan for ${patient?.name ?? 'the patient'}, ${fmtDate(now, s)} to ${fmtDate(until, s)}`, ''];
     if (!appts.length) lines.push(`No appointments in the next ${DAYS} days.`);
     for (const a of appts) {
-      const rides = data.transports.filter((t) => t.appointmentId === a.id && t.status !== 'cancelled');
+      const rides = data.transports.filter((t) => t.appointmentId === a.id && isActiveRide(t));
       const day = weather.forDate(ymd(a.start));
       const note = day && travelNote(day);
       if (a !== appts[0]) lines.push('');
       lines.push(`${fmtDate(a.start, { ...s, dateFormat: 'long' })}, ${fmtTime(a.start, s)}: ${a.title}${a.clinic ? ` at ${a.clinic}` : ''}`);
       if (day) lines.push(`  Weather: ${describe(day.code)}${note ? ' (snow or ice)' : ''}`);
-      lines.push(`  Ride: ${rideLine(rides.find((t) => t.kind === 'primary')) ?? 'NOT ARRANGED YET'}`);
-      lines.push(`  Backup: ${rideLine(rides.find((t) => t.kind === 'backup')) ?? (note ? 'NOT ARRANGED YET' : 'none')}`);
+      lines.push(`  Ride: ${rideLine(rides.find((t) => t.kind === 'primary' && !isHomeRide(t))) ?? 'NOT ARRANGED YET'}`);
+      lines.push(`  Ride home: ${rideLine(rides.find(isHomeRide)) ?? 'NOT ARRANGED YET'}`);
+      lines.push(`  Backup: ${rideLine(rides.find((t) => t.kind === 'backup' && !isHomeRide(t))) ?? (note ? 'NOT ARRANGED YET' : 'none')}`);
       if (a.clinicPhone) lines.push(`  Clinic: ${a.clinicPhone}`);
     }
     const needed = tasks.filter((t) => !t.assigneeId);
     if (needed.length) lines.push('', 'Still needs a volunteer:', ...needed.map((t) => `  - ${t.title} (by ${fmtDate(t.due + 'T12:00', s)})`));
     return lines.join('\n');
   };
-  const share = async () => {
-    const r = await shareText('Storm plan', asText());
-    if (shareMessage[r]) notify(shareMessage[r]);
-  };
+  const share = () => shareText('Storm plan', asText(), {
+    phones: [...data.people.map((p) => p.phone), ...appts.map((a) => a.clinicPhone ?? '')],
+    addresses: [...appts.map((a) => a.location), ...data.transports.map((t) => t.pickupAddress).filter((x) => x !== 'Home')],
+  });
 
   return (
     <div>
@@ -89,9 +91,9 @@ export function StormPlan() {
             {appts.length === 0 ? <p className="text-ink-soft">No appointments in the next {DAYS} days.</p> : (
               <ol className="space-y-4">
                 {appts.map((a) => {
-                  const rides = data.transports.filter((t) => t.appointmentId === a.id && t.status !== 'cancelled');
-                  const primary = rides.find((t) => t.kind === 'primary');
-                  const backup = rides.find((t) => t.kind === 'backup');
+                  const rides = data.transports.filter((t) => t.appointmentId === a.id && isActiveRide(t));
+                  const primary = rides.find((t) => t.kind === 'primary' && !isHomeRide(t));
+                  const backup = rides.find((t) => t.kind === 'backup' && !isHomeRide(t));
                   const day = weather.forDate(ymd(a.start));
                   const note = day && travelNote(day);
                   return (
@@ -104,6 +106,7 @@ export function StormPlan() {
                       <p className="text-sm text-ink-soft">{a.location}{a.clinicPhone ? ` · Clinic ${a.clinicPhone}` : ''}</p>
                       <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-[7rem_1fr]">
                         <dt className="text-ink-faint">Ride</dt><dd>{rideLine(primary) ?? <span className="font-medium text-amber">Not arranged yet</span>}</dd>
+                        <dt className="text-ink-faint">Ride home</dt><dd>{rideLine(rides.find(isHomeRide)) ?? <span className="font-medium text-amber">Not arranged yet</span>}</dd>
                         <dt className="text-ink-faint">Backup ride</dt><dd>{rideLine(backup) ?? <span className={note ? 'font-medium text-amber' : 'text-ink-soft'}>{note ? 'Not arranged yet. Snow or ice is forecast' : 'None'}</span>}</dd>
                       </dl>
                     </li>

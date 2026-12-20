@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Check, ChevronDown, ChevronUp, Compass, RotateCcw, X } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { DEMO_APPT_ID } from '../data/demo';
+import { isActiveRide } from '../services/rides';
 
 const SEED_TASKS = ['k-1', 'k-2', 'k-4', 'k-5'];
 
@@ -30,7 +31,7 @@ export function DemoGuide() {
     { label: 'Open the dashboard', to: '/', done: visited.includes('dashboard') },
     { label: 'Review the infusion appointment', to: `/appointments/${DEMO_APPT_ID}`, done: visited.includes('appointment') },
     { label: 'Check the weather for that day', to: '/winter', done: visited.includes('weather') },
-    { label: 'Create a backup ride', to: `/appointments/${DEMO_APPT_ID}`, done: data.transports.some((t) => t.appointmentId === DEMO_APPT_ID && t.kind === 'backup' && t.status !== 'cancelled') },
+    { label: 'Create a backup ride', to: `/appointments/${DEMO_APPT_ID}`, done: data.transports.some((t) => t.appointmentId === DEMO_APPT_ID && t.kind === 'backup' && isActiveRide(t)) },
     { label: 'Assign a task to a caregiver', to: '/care-team', done: data.tasks.some((t) => t.assigneeId && !SEED_TASKS.includes(t.id)) },
     { label: 'Complete the prep checklist', to: `/appointments/${DEMO_APPT_ID}`, done: !!checklist && checklist.items.length > 0 && checklist.items.every((i) => i.done) },
     { label: 'Generate the prep sheet', to: `/prep?appointment=${DEMO_APPT_ID}`, done: visited.includes('prep') },

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Car, Check, Cloud, Repeat, Share2, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Plus, Snowflake, Sun, Trash2, X } from 'lucide-react';
+import { Car, Check, Clock, Cloud, Repeat, Share2, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Plus, Snowflake, Sun, Trash2, X } from 'lucide-react';
 import type { AppData, Appointment, Checklist, Task, Transport } from '../types';
 import { downloadFile, toIcs } from '../services/ics';
 import type { ReadinessItem } from '../services/readiness';
@@ -8,10 +8,11 @@ import { useStore } from '../store/AppStore';
 import { describe, isIcy, isSnowy, temp, type DayForecast } from '../services/weather';
 import { fmtDate, fmtTime, fromYmd, daysBetween, uid, ymd } from '../utils/date';
 import { nextRepeat } from '../store/records';
-import { shareMessage, shareText } from '../services/share';
+import { shareText } from '../services/share';
 import { Avatar, Progress } from './ui';
 import { useEditor } from './Editors';
 import { TASK_CATEGORIES, TRANSPORT_MODES } from './forms';
+import { isActiveRide, isHomeRide, RIDE_STATUS, rideName } from '../services/rides';
 
 export function WeatherIcon({ code, size = 20, className = '' }: { code: number; size?: number; className?: string }) {
   const props = { size, className, strokeWidth: 1.6, 'aria-hidden': true as const };
@@ -48,7 +49,7 @@ export function TransportLine({ t }: { t: Transport }) {
   const open = useEditor();
   const appt = data.appointments.find((a) => a.id === t.appointmentId);
   const driver = data.people.find((p) => p.id === t.driverId);
-  const statusStyle = { confirmed: 'bg-teal-wash text-teal-deep', requested: 'bg-amber-wash text-amber', cancelled: 'bg-mist text-ink-faint line-through' }[t.status];
+  const statusStyle = { confirmed: 'bg-teal-wash text-teal-deep', requested: 'bg-amber-wash text-amber', declined: 'bg-danger/10 text-danger', cancelled: 'bg-mist text-ink-faint line-through' }[t.status];
   return (
     <button onClick={() => open({ type: 'transport', initial: t })} className="flex w-full items-center gap-3 rounded-md py-2 text-left hover:bg-mist/60" aria-label={`Edit ${t.kind} ride with ${transportLabel(t, personName)}`}>
       {driver ? <Avatar person={driver} size={34} /> : <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-frost text-teal-deep"><Car size={16} aria-hidden /></span>}
@@ -56,18 +57,19 @@ export function TransportLine({ t }: { t: Transport }) {
         <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
           {transportLabel(t, personName)}
           <span className={`chip ${t.kind === 'backup' ? 'border border-line text-ink-soft' : 'bg-ink/5 text-ink-soft'}`}>{t.kind === 'backup' ? 'Backup' : 'Primary'}</span>
+          {isHomeRide(t) && <span className="chip bg-frost text-teal-deep">Ride home</span>}
         </span>
         <span className="block truncate text-xs text-ink-soft">
-          {TRANSPORT_MODES.find((m) => m.value === t.mode)?.label} · pickup {fmtTime(t.pickupTime, data.settings)}, {fmtDate(t.pickupTime, data.settings)}{appt ? ` · ${appt.title}` : ''}
+          {TRANSPORT_MODES.find((m) => m.value === t.mode)?.label} · pickup {t.flexible ? `around ${fmtTime(t.pickupTime, data.settings)} (call when ready)` : fmtTime(t.pickupTime, data.settings)}, {fmtDate(t.pickupTime, data.settings)}{appt ? ` · ${appt.title}` : ''}
         </span>
       </span>
-      <span className={`chip ${statusStyle}`}>{t.status[0].toUpperCase() + t.status.slice(1)}</span>
+      <span className={`chip ${statusStyle}`}>{RIDE_STATUS[t.status]}</span>
     </button>
   );
 }
 
 export function TaskRow({ task, showAssignee = true }: { task: Task; showAssignee?: boolean }) {
-  const { data, upsert, personName, notify } = useStore();
+  const { data, me, upsert, personName } = useStore();
   const open = useEditor();
   const assignee = data.people.find((p) => p.id === task.assigneeId);
   const done = task.status === 'done';
@@ -79,10 +81,10 @@ export function TaskRow({ task, showAssignee = true }: { task: Task; showAssigne
     if (next && !data.tasks.some((t) => t.title === next.title && t.due === next.due && t.status === 'open'))
       upsert('tasks', next, `completed "${task.title}". The next one is due ${fmtDate(next.due, data.settings)}`);
   };
-  const askForHelp = async () => {
-    const r = await shareText(task.title, `Can anyone help? ${task.title}, by ${fmtDate(task.due, { ...data.settings, dateFormat: 'long' })}.${task.details ? ` ${task.details}` : ''} Let me know if you can.`);
-    if (shareMessage[r]) notify(shareMessage[r]);
-  };
+  const pending = !done && !!assignee && task.accepted === false;
+  const accept = () => upsert('tasks', { ...task, accepted: true }, `accepted "${task.title}"`);
+  const decline = () => upsert('tasks', { ...task, assigneeId: null, accepted: undefined }, `can't do "${task.title}". It's an open request again`);
+  const askForHelp = () => shareText('Ask for help', `Can anyone help? ${task.title}, by ${fmtDate(task.due, { ...data.settings, dateFormat: 'long' })}.${task.details ? ` ${task.details}` : ''} Let me know if you can.`);
   return (
     <li className="group flex items-center gap-3 py-2">
       <button
@@ -99,9 +101,15 @@ export function TaskRow({ task, showAssignee = true }: { task: Task; showAssigne
         <span className="block text-xs text-ink-faint">
           {task.repeatDays && <><Repeat size={11} className="mr-0.5 inline align-[-1px]" aria-hidden /><span className="sr-only">Repeats every {task.repeatDays / 7} weeks. </span></>}
           {TASK_CATEGORIES.find((c) => c.value === task.category)?.label} · <span className={overdue ? 'font-medium text-danger' : ''}>{overdue ? 'Overdue, ' : 'Due '}{fmtDate(task.due, data.settings)}</span>
-          {showAssignee && <> · {assignee ? personName(assignee.id) : <span className="text-amber">Open request</span>}</>}
+          {showAssignee && <> · {assignee ? (pending ? <span className="text-amber">Waiting for {assignee.name.split(' ')[0]} to accept</span> : personName(assignee.id)) : <span className="text-amber">Open request</span>}</>}
         </span>
       </button>
+      {pending && me.id === assignee.id && (
+        <span className="flex shrink-0 gap-1">
+          <button onClick={accept} className="btn-primary px-2.5 py-1 text-xs" aria-label={`Accept "${task.title}"`}>Accept</button>
+          <button onClick={decline} className="btn-ghost px-2 py-1 text-xs" aria-label={`Decline "${task.title}"`}>Can't do it</button>
+        </span>
+      )}
       {!done && !assignee && (
         <button onClick={askForHelp} className="btn-ghost shrink-0 px-2 py-1 text-xs" aria-label={`Ask for help with "${task.title}" by text or chat`}>
           <Share2 size={14} aria-hidden /> <span className="hidden sm:inline">Ask</span>
@@ -179,9 +187,9 @@ export function DeleteIcon({ onClick, label }: { onClick: () => void; label: str
 /** Download appointments as an .ics file, with rides listed in each event's description. */
 export function exportToCalendar(data: AppData, appts: Appointment[], personName: (id: string | null) => string, fileName: string) {
   const events = appts.map((appt) => {
-    const rides = data.transports.filter((t) => t.appointmentId === appt.id && t.status !== 'cancelled');
+    const rides = data.transports.filter((t) => t.appointmentId === appt.id && isActiveRide(t));
     const lines = [
-      ...rides.map((r) => `${r.kind === 'backup' ? 'Backup ride' : 'Ride'}: ${transportLabel(r, personName)}, pickup ${new Date(r.pickupTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} (${r.status})`),
+      ...rides.map((r) => `${rideName(r)}: ${transportLabel(r, personName)}, pickup ${new Date(r.pickupTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} (${r.status})`),
       ...(appt.notes ? ['', appt.notes] : []),
       '', 'Added from WarmPath',
     ];
@@ -194,7 +202,7 @@ export function exportToCalendar(data: AppData, appts: Appointment[], personName
 export function ReadinessChip({ items }: { items: ReadinessItem[] }) {
   const missing = items.filter((i) => !i.ok);
   if (!missing.length) return <span className="chip bg-teal-wash text-teal-deep"><Check size={12} aria-hidden /> Ready</span>;
-  const text = `Still to arrange: ${missing.map((i) => i.label.toLowerCase()).join(', ')}`;
+  const text = `Still to arrange: ${missing.map((i) => i.label.toLowerCase() + (i.state === 'waiting' ? ' (waiting for confirmation)' : '')).join(', ')}`;
   return <span className="chip bg-amber-wash text-amber" title={text}>{missing.length} to arrange<span className="sr-only">. {text}</span></span>;
 }
 
@@ -204,8 +212,8 @@ export function ReadinessList({ items }: { items: ReadinessItem[] }) {
     <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Readiness">
       {items.map((i) => (
         <li key={i.label} className={`flex items-center gap-1.5 ${i.ok ? 'text-ink-soft' : 'font-medium text-amber'}`}>
-          {i.ok ? <Check size={15} className="text-teal" aria-hidden /> : <span className="h-3.5 w-3.5 rounded-full border-2 border-current" aria-hidden />}
-          {i.label}<span className="sr-only">{i.ok ? ': done' : ': not yet'}</span>
+          {i.state === 'done' ? <Check size={15} className="text-teal" aria-hidden /> : i.state === 'waiting' ? <Clock size={14} aria-hidden /> : <span className="h-3.5 w-3.5 rounded-full border-2 border-current" aria-hidden />}
+          {i.label}{i.state === 'waiting' && <span className="font-normal"> (waiting for confirmation)</span>}<span className="sr-only">{i.state === 'done' ? ': done' : i.state === 'waiting' ? '' : ': not yet'}</span>
         </li>
       ))}
     </ul>

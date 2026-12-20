@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Car, Hand, Phone, Plus, ShoppingBasket, Snowflake, Soup, UserPlus, Users } from 'lucide-react';
+import { Car, Hand, Phone, Plus, Send, ShoppingBasket, Snowflake, Soup, UserPlus, Users } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Availability, Person, TaskCategory } from '../types';
 import { useStore } from '../store/AppStore';
@@ -7,7 +7,9 @@ import { useEditor } from '../components/Editors';
 import { Avatar, ConfirmDelete, Empty, Field, Modal, PageHeader, Section, Segmented } from '../components/ui';
 import { TaskRow } from '../components/shared';
 import { PHONE_RE } from '../components/forms';
-import { addDays, fmtTime, relDay, smsHref, telHref, uid, WEEKDAYS, ymd } from '../utils/date';
+import { addDays, fmtTime, fromYmd, relDay, smsHref, telHref, uid, WEEKDAYS, ymd } from '../utils/date';
+import { agendaToText, buildAgenda } from '../services/agenda';
+import { shareText } from '../services/share';
 
 const COLORS = ['#5B7DB1', '#B07A4F', '#8A6BA8', '#4F8A6B', '#A8566B', '#6B7F8A'];
 
@@ -41,6 +43,17 @@ export function CareTeam() {
   const weekStart = addDays(new Date(), -new Date().getDay());
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
+  // Nothing syncs between devices, so each helper can be sent their own list as a message.
+  const sendWeek = (c: Person) => {
+    const days = buildAgenda(data, new Date(), 7, c.id, personName);
+    const text = agendaToText(days, `Hi ${c.name.split(' ')[0]}, here is what you're helping with this week:`, (iso) => fmtTime(iso, data.settings),
+      (d) => fromYmd(d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }));
+    shareText(`${c.name.split(' ')[0]}'s week`, text, {
+      phones: data.people.map((p) => p.phone),
+      addresses: [...data.appointments.map((a) => a.location), ...data.transports.map((t) => t.pickupAddress).filter((x) => x !== 'Home')],
+    });
+  };
+
   return (
     <div>
       <PageHeader eyebrow="Care team" title={me.role === 'caregiver' ? `Helping out, ${me.name.split(' ')[0]}` : 'Your circle of help'}>
@@ -64,7 +77,7 @@ export function CareTeam() {
             {openRequests.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-card px-4 py-2.5">
                 <span className="text-sm"><span className="font-medium">{t.title}</span> <span className="text-ink-faint">· {relDay(t.due)}</span></span>
-                <button className="btn-primary py-1.5" onClick={() => upsert('tasks', { ...t, assigneeId: me.id }, `volunteered for "${t.title}"`)}>I'll do it</button>
+                <button className="btn-primary py-1.5" onClick={() => upsert('tasks', { ...t, assigneeId: me.id, accepted: true }, `volunteered for "${t.title}"`)}>I'll do it</button>
               </li>
             ))}
           </ul>
@@ -91,6 +104,9 @@ export function CareTeam() {
                             <a className="font-medium text-teal-deep hover:underline" href={smsHref(c.phone, `Hi ${c.name.split(' ')[0]}, `)} aria-label={`Text ${c.name}`}>Text</a>
                           </p>
                         )}
+                        <button className="mt-1.5 flex items-center gap-1 text-sm font-medium text-teal-deep hover:underline" onClick={() => sendWeek(c)}>
+                          <Send size={13} aria-hidden /> Send {c.name.split(' ')[0]} their week
+                        </button>
                       </div>
                       <button className="btn-ghost px-2 py-1 text-sm" onClick={() => setEditing(c)} aria-label={`Edit ${c.name}`}>Edit</button>
                     </div>

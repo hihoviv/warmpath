@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bell, CalendarPlus, Car, ClipboardList, Clock, ListPlus, MapPin, Snowflake } from 'lucide-react';
+import { ArrowRight, Bell, Eye, CalendarPlus, Car, ClipboardList, Clock, ListPlus, MapPin, Snowflake } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { useEditor } from '../components/Editors';
 import { useWeather } from '../hooks/useWeather';
@@ -10,8 +10,10 @@ import { describe, isSnowy, temp, wind, travelNote } from '../services/weather';
 import { Avatar, Empty, Progress, Section, Segmented } from '../components/ui';
 import { ChecklistCard, ReadinessChip, ReadinessList, Snowfall, TaskRow, TransportLine, WeatherChip, WeatherIcon, transportLabel } from '../components/shared';
 import { readiness } from '../services/readiness';
+import { SimpleToday } from '../components/SimpleToday';
 import { impact } from '../services/impact';
 import { fmtDate, fmtTime, relDay, ymd } from '../utils/date';
+import { isActiveRide, isHomeRide, rideName } from '../services/rides';
 
 function greeting() {
   const h = new Date().getHours();
@@ -27,22 +29,25 @@ export function Dashboard() {
   const { settings } = data;
   const w = settings.widgets;
   const [taskFilter, setTaskFilter] = useState<'all' | 'mine'>(me.role === 'caregiver' ? 'mine' : 'all');
+  useEffect(() => setTaskFilter(me.role === 'caregiver' ? 'mine' : 'all'), [me.id, me.role]); // new perspective, its own default
 
   const now = new Date();
   const upcoming = data.appointments.filter((a) => a.status === 'scheduled' && new Date(a.start).getTime() + a.durationMin * 60000 >= now.getTime()).sort((a, b) => a.start.localeCompare(b.start));
   const next = upcoming[0];
-  const nextRides = next ? data.transports.filter((t) => t.appointmentId === next.id && t.status !== 'cancelled') : [];
+  const nextRides = next ? data.transports.filter((t) => t.appointmentId === next.id && isActiveRide(t)) : [];
   const nextChecklist = next ? data.checklists.find((c) => c.appointmentId === next.id) : undefined;
   const openTasks = data.tasks
     .filter((t) => t.status === 'open' && (taskFilter === 'all' || t.assigneeId === me.id))
     .sort((a, b) => a.due.localeCompare(b.due));
   const rides = data.transports
-    .filter((t) => t.status !== 'cancelled' && new Date(t.pickupTime) >= new Date(now.getTime() - 3600000))
+    .filter((t) => isActiveRide(t) && new Date(t.pickupTime) >= new Date(now.getTime() - 3600000))
     .sort((a, b) => a.pickupTime.localeCompare(b.pickupTime));
   const alerts = buildAlerts(data, weather.forDate);
   const caregivers = data.people.filter((p) => p.role === 'caregiver');
   const today = now.getDay();
   const todayForecast = weather.forDate(ymd(now));
+
+  if (settings.simpleView) return <SimpleToday />;
 
   return (
     <div>
@@ -55,6 +60,7 @@ export function Dashboard() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Quick actions">
+          <button className="btn-ghost" onClick={() => setSettings({ simpleView: true })} title="Bigger text, only the essentials"><Eye size={16} /> Simple view</button>
           <button className="btn-primary" onClick={() => open({ type: 'appointment' })}><CalendarPlus size={16} /> Add appointment</button>
           <button className="btn-secondary" onClick={() => open({ type: 'task' })}><ListPlus size={16} /> Add task</button>
           <button className="btn-secondary" onClick={() => open({ type: 'transport', defaults: next ? { appointmentId: next.id } : undefined })}><Car size={16} /> Request a ride</button>
@@ -103,7 +109,7 @@ export function Dashboard() {
                     <Car size={16} className="mt-0.5 shrink-0 text-teal" aria-hidden />
                     <span>
                       {nextRides.length === 0 ? <span className="text-amber">No ride planned</span> : nextRides.map((r) => (
-                        <span key={r.id} className="block">{r.kind === 'backup' ? 'Backup: ' : ''}{transportLabel(r, personName)} <span className="text-ink-faint">({r.status})</span></span>
+                        <span key={r.id} className="block">{r.kind === 'backup' || isHomeRide(r) ? `${rideName(r)}: ` : ''}{transportLabel(r, personName)} <span className="text-ink-faint">({r.status})</span></span>
                       ))}
                     </span>
                   </div>
@@ -130,7 +136,7 @@ export function Dashboard() {
           <section aria-label="Local weather" className="card rise flex flex-col bg-gradient-to-b from-frost/70 to-card p-6">
             <div className="flex items-center justify-between">
               <p className="eyebrow">Weather · {settings.location.name.split(',')[0]}</p>
-              <span className={`chip ${weather.demo ? 'bg-amber-wash text-amber' : 'bg-teal-wash text-teal-deep'}`}>{weather.demo ? 'Demo data' : online ? 'Live' : 'Last saved'}</span>
+              <span className={`chip ${weather.demo ? 'bg-amber-wash text-amber' : 'bg-teal-wash text-teal-deep'}`}>{weather.demo ? 'Demo data' : online ? 'Live' : `Saved ${weather.forecast ? fmtTime(weather.forecast.fetchedAt, settings) : ''}`}</span>
             </div>
             {weather.loading ? (
               <div className="mt-6 space-y-3" aria-busy="true" aria-label="Loading weather">
