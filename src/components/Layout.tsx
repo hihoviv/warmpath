@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useOnline } from '../hooks/useOnline';
 import { CalendarDays, ClipboardCheck, CloudSnow, FileText, Home, Menu, WifiOff, Settings as Cog, Snowflake, Users, X, Compass } from 'lucide-react';
@@ -18,13 +18,24 @@ const NAV = [
   { to: '/settings', label: 'Settings', icon: Cog },
 ];
 
+// Same mark as public/favicon.svg: a snowy path leading to a warm light.
 export function Logo() {
+  const id = useId(); // gradient ids must be unique: the logo renders in several places
   return (
     <span className="flex items-center gap-2.5">
       <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden>
+        <defs>
+          <radialGradient id={`${id}g`}><stop offset="0" stopColor="#F7B267" stopOpacity="0.55" /><stop offset="1" stopColor="#F7B267" stopOpacity="0" /></radialGradient>
+          <linearGradient id={`${id}r`} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#7FB5B0" /><stop offset="1" stopColor="#C9E3DF" /></linearGradient>
+        </defs>
         <rect width="32" height="32" rx="7" fill="var(--ink)" />
-        <path d="M7 21c4-7 8-10 9-10s5 3 9 10" fill="none" stroke="#7FB5B0" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="16" cy="9" r="2.2" fill="#F3E9D8" />
+        <circle cx="20.5" cy="10.5" r="8" fill={`url(#${id}g)`} />
+        <path d="M5 32C7 25 21 25 19.6 17h1.6C24.5 25.5 15 26 16.5 32Z" fill={`url(#${id}r)`} />
+        <circle cx="20.5" cy="10.5" r="3.4" fill="#F7B267" />
+        <circle cx="8" cy="8" r="1.1" fill="#F3E9D8" />
+        <circle cx="11.5" cy="13" r="0.8" fill="#F3E9D8" opacity="0.75" />
+        <circle cx="27" cy="20" r="0.9" fill="#F3E9D8" opacity="0.8" />
+        <circle cx="13" cy="5" r="0.7" fill="#F3E9D8" opacity="0.65" />
       </svg>
       <span className="display text-xl font-medium tracking-tight">WarmPath</span>
     </span>
