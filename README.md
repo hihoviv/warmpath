@@ -8,6 +8,8 @@ It handles logistics only. It never interprets symptoms, recommends medication, 
 
 Built for the CodeTheCure Winter Hackathon 2026–2027.
 
+**Try it live:** https://hihoviv.github.io/warmpath/ (fictional demo data, saved only in your browser)
+
 ---
 
 ## The problem
