@@ -297,3 +297,20 @@ Checked in light, dark, high contrast and 375 px. Found and fixed while checking
 | Winter planning | Each forecast day has a temperature range bar scaled to the week, like a weather app. Heavy snow days are tinted and get a bold snow badge. |
 
 Checked in light, dark, high contrast and 375 px. Found and fixed while checking: the timeline squeezed text on phones. 40 tests pass.
+
+## Session 12: December 20, 2026 (from playful to refined)
+
+**Feedback:** "now it's too kiddish."
+
+What I toned down:
+- **Hero:** the cartoon scene (sun, pine trees, house, twinkling stars, flickering lamps) became three soft, abstract ridgelines with one fine dotted path ending in a small warm light. The colors are muted versions of the time-of-day sky. The snowfall animation on cards is gone.
+- **Surfaces:** flat navy buttons and menu pill instead of gradients, smaller corner radii, lighter shadows, square-ish tags instead of rounded pills, neutral gray eyebrow labels, and a much fainter background glow.
+- **Removed:** the gradient page-icon badges.
+- **Quieter details:**
+  - Readiness is plain text with a thin meter.
+  - Agenda rows use plain gray icons, and appointments get a thin teal edge.
+  - Caregiver availability is letters with thin bars.
+  - Forecast snow is text rather than colored badges.
+  - The coverage rings are thinner.
+
+The layout and features are unchanged. Checked in light, dark and 375 px. 40 tests pass.

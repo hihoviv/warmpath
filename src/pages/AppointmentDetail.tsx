@@ -45,12 +45,11 @@ export function AppointmentDetail() {
       <Link to="/appointments" className="mb-5 inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink"><ArrowLeft size={15} /> Calendar</Link>
 
       <header className="card rise relative mb-6 overflow-hidden p-6 md:p-8">
-        <div aria-hidden className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-frost blur-2xl" />
-        <div className="relative flex flex-wrap items-start justify-between gap-6">
+                <div className="relative flex flex-wrap items-start justify-between gap-6">
           <div className="flex items-start gap-5">
-          <div aria-hidden className={`ticket hidden w-[5.5rem] shrink-0 flex-col items-center justify-center rounded-2xl py-3 text-white sm:flex ${a.status !== 'scheduled' ? 'opacity-60 grayscale' : ''}`}>
+          <div aria-hidden className={`ticket hidden w-[4.75rem] shrink-0 flex-col items-center justify-center rounded-2xl py-3 text-white sm:flex ${a.status !== 'scheduled' ? 'opacity-60 grayscale' : ''}`}>
             <span className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] opacity-80">{new Date(a.start).toLocaleDateString('en-US', { month: 'short' })}</span>
-            <span className="display text-[2.6rem] leading-none">{new Date(a.start).getDate()}</span>
+            <span className="display text-[2.1rem] leading-none">{new Date(a.start).getDate()}</span>
             <span className="mt-1 text-xs opacity-80">{new Date(a.start).toLocaleDateString('en-US', { weekday: 'short' })}</span>
           </div>
           <div>

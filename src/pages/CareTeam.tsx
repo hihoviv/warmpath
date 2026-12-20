@@ -91,8 +91,7 @@ export function CareTeam() {
               {caregivers.map((c) => {
                 const open = data.tasks.filter((t) => t.assigneeId === c.id && t.status === 'open').length;
                 return (
-                  <li key={c.id} className="card-hover relative overflow-hidden rounded-xl border border-line bg-card p-4 pt-5">
-                    <span aria-hidden className="absolute inset-x-0 top-0 h-1.5" style={{ background: `linear-gradient(90deg, ${c.color}, color-mix(in srgb, ${c.color} 30%, transparent))` }} />
+                  <li key={c.id} className="relative rounded-lg border border-line p-4">
                     <div className="flex items-start gap-3">
                       <Avatar person={c} size={42} />
                       <div className="min-w-0 flex-1">
@@ -119,8 +118,9 @@ export function CareTeam() {
                             const slots = c.availability.filter((a) => a.day === day);
                             return (
                               <span key={w} title={slots.map((a) => `${a.start}–${a.end}`).join(', ') || 'Not usually free'}
-                                className={`flex flex-col items-center rounded-lg py-1 text-[0.68rem] font-semibold ${slots.length ? 'bg-teal text-white dark-ink' : 'bg-mist text-ink-faint'}`}>
-                                {w.slice(0, 2)}
+                                className={`flex flex-col items-center gap-1 text-[0.68rem] ${slots.length ? 'font-semibold text-ink' : 'text-ink-faint'}`}>
+                                {w.slice(0, 1)}
+                                <span className={`h-1 w-full rounded-full ${slots.length ? 'bg-teal' : 'bg-mist'}`} />
                               </span>
                             );
                           })}
@@ -129,7 +129,7 @@ export function CareTeam() {
                         <p aria-hidden className="mt-1.5 text-xs text-ink-faint">{c.availability.map((a) => `${WEEKDAYS[a.day]} ${a.start}–${a.end}`).join(' · ')}</p>
                       </div>
                     ) : <p className="mt-3 text-xs text-ink-faint">No availability set</p>}
-                    <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-soft"><span className={`h-1.5 w-1.5 rounded-full ${open ? 'bg-amber' : 'bg-teal'}`} aria-hidden />{open} open task{open === 1 ? '' : 's'}</p>
+                    <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-soft">{open} open task{open === 1 ? '' : 's'}</p>
                   </li>
                 );
               })}

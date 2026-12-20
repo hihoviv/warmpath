@@ -87,11 +87,11 @@ export function Winter() {
                     <WeatherIcon code={d.code} size={28} className="mx-auto my-2 text-teal-deep" />
                     <p className="text-sm"><span className="font-medium">{temp(d.maxC, s.tempUnit)}</span> <span className="text-ink-faint">{temp(d.minC, s.tempUnit)}</span></p>
                     <div aria-hidden className="relative mx-auto mt-1.5 h-1.5 w-full max-w-[4.5rem] rounded-full bg-mist">
-                      <span className="absolute inset-y-0 rounded-full bg-gradient-to-r from-[#6f9fd8] to-[#e5a85a]" style={{ left: `${((d.minC - lo) / span) * 100}%`, right: `${((hi - d.maxC) / span) * 100}%` }} />
+                      <span className="absolute inset-y-0 rounded-full bg-ink-faint/60" style={{ left: `${((d.minC - lo) / span) * 100}%`, right: `${((hi - d.maxC) / span) * 100}%` }} />
                     </div>
                     <p className="mt-0.5 text-xs text-ink-soft">{describe(d.code)}</p>
-                    {d.snowCm > 0 && <p className={`mx-auto mt-1.5 w-fit rounded-full px-2 py-0.5 text-[0.7rem] font-medium ${d.snowCm >= 5 ? 'bg-[#5B7DB1] text-white' : 'bg-frost text-ink-soft'}`}>{snow(d.snowCm, s.tempUnit)}</p>}
-                    {hasAppt && <p className="mx-auto mt-1.5 w-fit rounded-full bg-teal-wash px-2 py-0.5 text-[0.7rem] font-semibold text-teal-deep">Visit</p>}
+                    {d.snowCm > 0 && <p className={`mt-1 text-xs ${d.snowCm >= 5 ? 'font-semibold text-ink' : 'text-ink-faint'}`}>{snow(d.snowCm, s.tempUnit)} snow</p>}
+                    {hasAppt && <p className="mt-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-teal-deep">Visit</p>}
                   </li>
                 );
               })}

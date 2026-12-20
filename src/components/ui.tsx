@@ -1,5 +1,3 @@
-import { useLocation } from 'react-router-dom';
-import { NAV } from './nav';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { Person } from '../types';
@@ -23,7 +21,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="modal-title"
-      className={`m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-2xl' : 'max-w-lg'} rounded-2xl border border-line bg-card p-0 text-ink shadow-2xl backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]`}
+      className={`m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-2xl' : 'max-w-lg'} rounded-xl border border-line bg-card p-0 text-ink shadow-2xl backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]`}
     >
       {open && (
         <div>
@@ -66,7 +64,7 @@ export function Progress({ value, label }: { value: number; label: string }) {
   const pct = Math.round(value * 100);
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-mist" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-      <div className="h-full rounded-full bg-gradient-to-r from-teal to-teal-deep transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-teal transition-[width] duration-500" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -74,7 +72,7 @@ export function Progress({ value, label }: { value: number; label: string }) {
 export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-4 py-8 text-center">
-      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-frost to-teal-wash text-teal-deep ring-1 ring-line/60">{icon}</div>
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-mist text-ink-soft">{icon}</div>
       <p className="font-medium text-ink">{title}</p>
       {children && <div className="mt-1 text-sm text-ink-soft">{children}</div>}
     </div>
@@ -94,21 +92,11 @@ export function Section({ title, action, children, className = '' }: { title: st
 }
 
 export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
-  // Each page carries its menu icon, so the header and the sidebar read as one system.
-  const { pathname } = useLocation();
-  const Icon = NAV.find((n) => n.to !== '/' && pathname.startsWith(n.to))?.icon;
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div className="flex items-end gap-4">
-        {Icon && (
-          <span aria-hidden className="page-badge hidden h-[3.6rem] w-[3.6rem] shrink-0 items-center justify-center rounded-2xl text-white sm:flex">
-            <Icon size={26} strokeWidth={1.6} />
-          </span>
-        )}
-        <div>
-          {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
-          <h1 className="text-[2rem] font-normal leading-[1.08] md:text-[2.75rem]">{title}</h1>
-        </div>
+      <div>
+        {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
+        <h1 className="text-[2rem] font-normal leading-[1.08] tracking-[-0.02em] md:text-[2.6rem]">{title}</h1>
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </header>

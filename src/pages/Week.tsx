@@ -69,15 +69,15 @@ export function Week() {
 
       <ol className="relative">
         {/* The spine of the timeline */}
-        <span aria-hidden className="absolute bottom-6 left-[2.4rem] top-6 hidden w-px sm:block bg-gradient-to-b from-teal/50 via-line to-transparent" />
+        <span aria-hidden className="absolute bottom-6 left-[2.4rem] top-6 hidden w-px sm:block bg-gradient-to-b from-line via-line to-transparent" />
         {days.map((day, idx) => {
           const f = weather.forDate(day.date);
           const d = fromYmd(day.date);
           const today = idx === 0;
           return (
             <li key={day.date} className={`rise relative flex gap-6 ${day.items.length ? "pb-5" : "pb-3 sm:pb-5"}`} aria-labelledby={`d-${day.date}`}>
-              <div aria-hidden className={`relative z-10 hidden h-[4.8rem] w-[4.8rem] shrink-0 flex-col items-center justify-center rounded-2xl sm:flex ${today ? 'ticket text-white' : 'card'}`}>
-                <span className={`text-[0.65rem] font-semibold uppercase tracking-[0.12em] ${today ? 'opacity-80' : 'text-ink-faint'}`}>{d.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+              <div aria-hidden className={`relative z-10 hidden h-[4.8rem] w-[4.8rem] shrink-0 flex-col items-center justify-center rounded-2xl sm:flex ${today ? 'ticket text-white' : 'bg-paper'}`}>
+                <span className={`text-[0.65rem] font-medium uppercase tracking-[0.14em] ${today ? 'opacity-80' : 'text-ink-faint'}`}>{d.toLocaleDateString('en-US', { weekday: 'short' })}</span>
                 <span className="display text-[2rem] leading-none">{d.getDate()}</span>
               </div>
               <div className={`min-w-0 flex-1 ${day.items.length ? 'card p-4 sm:p-5' : 'pt-3'}`}>
@@ -98,7 +98,7 @@ export function Week() {
                       return (
                         <li key={i.kind + i.id}>
                           <button onClick={() => openItem(i)} className={`agenda-item agenda-${i.kind} flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left`}>
-                            <span className="agenda-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon size={16} aria-hidden /></span>
+                            <span className="agenda-icon mt-0.5 shrink-0"><Icon size={16} aria-hidden /></span>
                             <span className="min-w-0 flex-1">
                               <span className={`block text-sm ${i.kind === 'appointment' ? 'font-semibold' : 'font-medium'}`}>{i.title}</span>
                               <span className={`block text-xs ${i.needsAttention ? 'font-medium text-amber' : 'text-ink-faint'}`}>{i.detail}</span>
