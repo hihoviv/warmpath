@@ -282,3 +282,18 @@ Checked in light, dark and 375 px. High contrast turns off the gradients and sha
 - **Phone tab bar.** A floating, frosted bar with Today, Week, Calendar, Care team and More, within thumb reach. The demo guide moves up above it.
 
 Checked in light, dark, high contrast and 375 px. Found and fixed while checking: the scene was cropped so the house fell off the edge; coverage labels overflowed at 4 across; the date ticket stretched on phones; and high contrast left an empty gap where the scene was. 40 tests pass.
+
+## Session 11: December 20, 2026 (carrying the new look to every page)
+
+**AI assistance used:** Claude, asked for "better UI" after the Today redesign.
+
+| Where | Change |
+|---|---|
+| Every page | A page icon badge next to each heading, matching the menu icon. Custom rounded checkboxes with a drawn check mark (thicker borders in high contrast). |
+| This week | Rebuilt as a timeline: date badges on a vertical line (today highlighted), and color-coded rows (teal appointments, blue rides, amber tasks). Empty days collapse to one line. Phones drop the side column so the text has room. |
+| Appointment page | The same date ticket as Today. Readiness shows "Ready: 1 of 5" with a segmented meter (striped for waiting) and colored pills. This also applies on Today. |
+| Calendar | Today has a gradient date marker, cells highlight on hover, weekends are lightly shaded, and event pills have a teal accent edge. |
+| Care team | Each caregiver card has an accent bar in their own color and a 7-day strip showing which days they're usually free (exact hours are still listed and read to screen readers). |
+| Winter planning | Each forecast day has a temperature range bar scaled to the week, like a weather app. Heavy snow days are tinted and get a bold snow badge. |
+
+Checked in light, dark, high contrast and 375 px. Found and fixed while checking: the timeline squeezed text on phones. 40 tests pass.

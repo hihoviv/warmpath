@@ -91,7 +91,8 @@ export function CareTeam() {
               {caregivers.map((c) => {
                 const open = data.tasks.filter((t) => t.assigneeId === c.id && t.status === 'open').length;
                 return (
-                  <li key={c.id} className="rounded-md border border-line p-4">
+                  <li key={c.id} className="card-hover relative overflow-hidden rounded-xl border border-line bg-card p-4 pt-5">
+                    <span aria-hidden className="absolute inset-x-0 top-0 h-1.5" style={{ background: `linear-gradient(90deg, ${c.color}, color-mix(in srgb, ${c.color} 30%, transparent))` }} />
                     <div className="flex items-start gap-3">
                       <Avatar person={c} size={42} />
                       <div className="min-w-0 flex-1">
@@ -110,10 +111,25 @@ export function CareTeam() {
                       </div>
                       <button className="btn-ghost px-2 py-1 text-sm" onClick={() => setEditing(c)} aria-label={`Edit ${c.name}`}>Edit</button>
                     </div>
-                    <div className="mt-3 flex flex-wrap gap-1">
-                      {c.availability.length ? c.availability.map((a, i) => <span key={i} className="chip bg-mist text-ink-soft">{WEEKDAYS[a.day]} {a.start}–{a.end}</span>) : <span className="text-xs text-ink-faint">No availability set</span>}
-                    </div>
-                    <p className="mt-3 text-xs text-ink-faint">{open} open task{open === 1 ? '' : 's'}</p>
+                    {c.availability.length ? (
+                      <div className="mt-3">
+                        {/* Week strip: filled days are usually free; hover a day for the hours. */}
+                        <div aria-hidden className="grid grid-cols-7 gap-1">
+                          {WEEKDAYS.map((w, day) => {
+                            const slots = c.availability.filter((a) => a.day === day);
+                            return (
+                              <span key={w} title={slots.map((a) => `${a.start}–${a.end}`).join(', ') || 'Not usually free'}
+                                className={`flex flex-col items-center rounded-lg py-1 text-[0.68rem] font-semibold ${slots.length ? 'bg-teal text-white dark-ink' : 'bg-mist text-ink-faint'}`}>
+                                {w.slice(0, 2)}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        <p className="sr-only">Usually free: {c.availability.map((a) => `${WEEKDAYS[a.day]} ${a.start} to ${a.end}`).join(', ')}</p>
+                        <p aria-hidden className="mt-1.5 text-xs text-ink-faint">{c.availability.map((a) => `${WEEKDAYS[a.day]} ${a.start}–${a.end}`).join(' · ')}</p>
+                      </div>
+                    ) : <p className="mt-3 text-xs text-ink-faint">No availability set</p>}
+                    <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-soft"><span className={`h-1.5 w-1.5 rounded-full ${open ? 'bg-amber' : 'bg-teal'}`} aria-hidden />{open} open task{open === 1 ? '' : 's'}</p>
                   </li>
                 );
               })}

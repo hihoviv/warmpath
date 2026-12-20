@@ -4,23 +4,14 @@ import { useOnline } from '../hooks/useOnline';
 import { QuickSearch, openSearch } from './QuickSearch';
 import { ShareDialog } from './ShareDialog';
 import { Welcome } from './Welcome';
-import { CalendarDays, ClipboardCheck, CloudSnow, FileText, Home, ListChecks, Menu, Moon, Search, Sun, WifiOff, Settings as Cog, Snowflake, Users, X, Compass } from 'lucide-react';
+import { Menu, Moon, Search, Sun, WifiOff, X, Compass } from 'lucide-react';
+import { NAV } from './nav';
 import { useStore } from '../store/AppStore';
 import { Avatar } from './ui';
 import { DemoGuide } from './DemoGuide';
 import { Toast } from './Toast';
 
-const NAV = [
-  { to: '/', label: 'Today', icon: Home },
-  { to: '/week', label: 'This week', icon: ListChecks },
-  { to: '/appointments', label: 'Appointments', icon: CalendarDays },
-  { to: '/winter', label: 'Winter planning', icon: Snowflake },
-  { to: '/storm-plan', label: 'Storm plan', icon: CloudSnow },
-  { to: '/care-team', label: 'Care team', icon: Users },
-  { to: '/checklists', label: 'Checklists', icon: ClipboardCheck },
-  { to: '/prep', label: 'Prep sheet', icon: FileText },
-  { to: '/settings', label: 'Settings', icon: Cog },
-];
+
 
 // Same mark as public/favicon.svg: a snowy path leading to a warm light.
 export function Logo() {

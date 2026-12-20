@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router-dom';
+import { NAV } from './nav';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { Person } from '../types';
@@ -92,11 +94,21 @@ export function Section({ title, action, children, className = '' }: { title: st
 }
 
 export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
+  // Each page carries its menu icon, so the header and the sidebar read as one system.
+  const { pathname } = useLocation();
+  const Icon = NAV.find((n) => n.to !== '/' && pathname.startsWith(n.to))?.icon;
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        {eyebrow && <p className="eyebrow mb-2 flex items-center gap-2"><span aria-hidden className="h-px w-6 bg-teal" />{eyebrow}</p>}
-        <h1 className="text-[2rem] font-normal leading-tight md:text-[2.75rem]">{title}</h1>
+      <div className="flex items-end gap-4">
+        {Icon && (
+          <span aria-hidden className="page-badge hidden h-[3.6rem] w-[3.6rem] shrink-0 items-center justify-center rounded-2xl text-white sm:flex">
+            <Icon size={26} strokeWidth={1.6} />
+          </span>
+        )}
+        <div>
+          {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
+          <h1 className="text-[2rem] font-normal leading-[1.08] md:text-[2.75rem]">{title}</h1>
+        </div>
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </header>

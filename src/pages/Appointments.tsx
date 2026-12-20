@@ -64,7 +64,7 @@ export function Appointments() {
   const Pill = ({ a }: { a: Appointment }) => (
     <Link
       to={`/appointments/${a.id}`}
-      className={`block truncate rounded px-1.5 py-0.5 text-xs ${a.status !== 'scheduled' ? 'bg-mist text-ink-faint line-through' : 'bg-teal-wash text-teal-deep hover:bg-teal hover:text-white'}`}
+      className={`block truncate rounded-md border-l-[3px] px-1.5 py-1 text-xs transition-colors ${a.status !== 'scheduled' ? 'border-line bg-mist text-ink-faint line-through' : 'border-teal bg-teal-wash font-medium text-teal-deep hover:bg-teal hover:text-white'}`}
       title={`${a.title} at ${fmtTime(a.start, s)}`}
     >
       <span className="hidden font-medium xl:inline">{fmtTime(a.start, s)} </span>{a.title}
@@ -88,9 +88,9 @@ export function Appointments() {
             const inMonth = d.getMonth() === cursor.getMonth();
             const f = weather.forDate(key);
             return (
-              <div key={key} className={`group min-h-[5.5rem] border-b border-r border-line/70 p-1.5 sm:min-h-[7rem] ${inMonth ? '' : 'bg-mist/40 text-ink-faint'}`}>
+              <div key={key} className={`group min-h-[5.5rem] border-b border-r border-line/70 p-1.5 transition-colors hover:bg-frost/40 sm:min-h-[7rem] ${!inMonth ? 'bg-mist/40 text-ink-faint' : key === todayKey ? 'bg-teal-wash/40' : d.getDay() % 6 === 0 ? 'bg-mist/20' : ''}`}>
                 <div className="mb-1 flex items-center justify-between">
-                  <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === todayKey ? 'bg-ink font-semibold text-paper' : ''}`} aria-hidden>{d.getDate()}</span>
+                  <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === todayKey ? 'ticket font-semibold text-white' : ''}`} aria-hidden>{d.getDate()}</span>
                   <span className="sr-only">{d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}{appts.length ? `, ${appts.length} appointment${appts.length === 1 ? '' : 's'}` : ''}</span>
                   <AddButton d={d} />
                   {f && <WeatherIcon code={f.code} size={14} className="text-ink-faint" />}

@@ -47,6 +47,12 @@ export function AppointmentDetail() {
       <header className="card rise relative mb-6 overflow-hidden p-6 md:p-8">
         <div aria-hidden className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-frost blur-2xl" />
         <div className="relative flex flex-wrap items-start justify-between gap-6">
+          <div className="flex items-start gap-5">
+          <div aria-hidden className={`ticket hidden w-[5.5rem] shrink-0 flex-col items-center justify-center rounded-2xl py-3 text-white sm:flex ${a.status !== 'scheduled' ? 'opacity-60 grayscale' : ''}`}>
+            <span className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] opacity-80">{new Date(a.start).toLocaleDateString('en-US', { month: 'short' })}</span>
+            <span className="display text-[2.6rem] leading-none">{new Date(a.start).getDate()}</span>
+            <span className="mt-1 text-xs opacity-80">{new Date(a.start).toLocaleDateString('en-US', { weekday: 'short' })}</span>
+          </div>
           <div>
             <p className="eyebrow mb-2">{{ completed: 'Completed appointment', cancelled: 'Cancelled', postponed: 'Postponed: needs a new date', scheduled: relDay(a.start) }[a.status]}</p>
             <h1 className="text-3xl font-normal md:text-[2.5rem] md:leading-tight">{a.title}</h1>
@@ -56,6 +62,7 @@ export function AppointmentDetail() {
               <span className="flex items-center gap-2"><MapPin size={16} className="text-teal" aria-hidden />{a.location}</span>
               {a.clinicPhone && <a href={telHref(a.clinicPhone)} className="flex items-center gap-2 whitespace-nowrap hover:underline"><Phone size={16} className="text-teal" aria-hidden />{a.clinicPhone}<span className="sr-only">, call the clinic</span></a>}
             </div>
+          </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <button className="btn-secondary" onClick={() => open({ type: 'appointment', initial: a })}><Pencil size={15} /> Edit</button>

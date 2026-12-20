@@ -207,16 +207,27 @@ export function ReadinessChip({ items }: { items: ReadinessItem[] }) {
 }
 
 /** Full readiness list for an appointment page. */
+const ORDER = { done: 0, waiting: 1, missing: 2 } as const;
+
 export function ReadinessList({ items }: { items: ReadinessItem[] }) {
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Readiness">
-      {items.map((i) => (
-        <li key={i.label} className={`flex items-center gap-1.5 ${i.ok ? 'text-ink-soft' : 'font-medium text-amber'}`}>
-          {i.state === 'done' ? <Check size={15} className="text-teal" aria-hidden /> : i.state === 'waiting' ? <Clock size={14} aria-hidden /> : <span className="h-3.5 w-3.5 rounded-full border-2 border-current" aria-hidden />}
-          {i.label}{i.state === 'waiting' && <span className="font-normal"> (waiting for confirmation)</span>}<span className="sr-only">{i.state === 'done' ? ': done' : i.state === 'waiting' ? '' : ': not yet'}</span>
-        </li>
-      ))}
-    </ul>
+    <div>
+      <div className="mb-3 flex items-center gap-3">
+        <p className="text-sm font-semibold">Ready: {items.filter((i) => i.ok).length} of {items.length}</p>
+        {/* One segment per item: filled, striped (waiting) or empty */}
+        <div aria-hidden className="flex flex-1 gap-1">
+          {[...items].sort((x, y) => ORDER[x.state] - ORDER[y.state]).map((i) => <span key={i.label} className={`h-1.5 flex-1 rounded-full ${i.state === 'done' ? 'bg-teal' : i.state === 'waiting' ? 'ready-waiting' : 'bg-line'}`} />)}
+        </div>
+      </div>
+      <ul className="flex flex-wrap gap-2 text-sm" aria-label="Readiness">
+        {items.map((i) => (
+          <li key={i.label} className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 ${i.state === 'done' ? 'bg-teal-wash text-teal-deep' : i.state === 'waiting' ? 'bg-amber-wash font-medium text-amber' : 'border border-dashed border-amber/60 font-medium text-amber'}`}>
+            {i.state === 'done' ? <Check size={14} aria-hidden /> : i.state === 'waiting' ? <Clock size={13} aria-hidden /> : <span className="h-3 w-3 rounded-full border-2 border-current" aria-hidden />}
+            {i.label}{i.state === 'waiting' && <span className="font-normal opacity-90"> · waiting for confirmation</span>}<span className="sr-only">{i.state === 'done' ? ': done' : i.state === 'waiting' ? '' : ': not yet'}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

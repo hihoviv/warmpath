@@ -76,16 +76,21 @@ export function Winter() {
               <p className="text-sm text-ink-faint">Wind {wind(f.current.windKmh, s.tempUnit)}</p>
             </div>
             <ol className="grid grid-cols-4 sm:grid-cols-7">
-              {f.daily.slice(0, 7).map((d) => {
+              {f.daily.slice(0, 7).map((d, _i, week) => {
                 const hasAppt = upcoming.some((a) => ymd(a.start) === d.date);
+                // Temperature range bar, scaled to the whole week (like a weather app).
+                const lo = Math.min(...week.map((x) => x.minC)), hi = Math.max(...week.map((x) => x.maxC)), span = hi - lo || 1;
                 return (
-                  <li key={d.date} className={`border-b border-r border-line/70 p-4 text-center ${hasAppt ? 'bg-teal-wash/50' : ''}`}>
+                  <li key={d.date} className={`relative border-b border-r border-line/70 p-4 text-center ${hasAppt ? 'bg-teal-wash/50' : d.snowCm >= 5 ? 'bg-frost/70' : ''}`}>
                     <p className="text-sm font-medium">{fromYmd(d.date).toLocaleDateString('en-US', { weekday: 'short' })}</p>
                     <p className="text-xs text-ink-faint">{fromYmd(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
                     <WeatherIcon code={d.code} size={28} className="mx-auto my-2 text-teal-deep" />
                     <p className="text-sm"><span className="font-medium">{temp(d.maxC, s.tempUnit)}</span> <span className="text-ink-faint">{temp(d.minC, s.tempUnit)}</span></p>
+                    <div aria-hidden className="relative mx-auto mt-1.5 h-1.5 w-full max-w-[4.5rem] rounded-full bg-mist">
+                      <span className="absolute inset-y-0 rounded-full bg-gradient-to-r from-[#6f9fd8] to-[#e5a85a]" style={{ left: `${((d.minC - lo) / span) * 100}%`, right: `${((hi - d.maxC) / span) * 100}%` }} />
+                    </div>
                     <p className="mt-0.5 text-xs text-ink-soft">{describe(d.code)}</p>
-                    {d.snowCm > 0 && <p className="mt-0.5 text-xs text-ink-faint">{snow(d.snowCm, s.tempUnit)} snow</p>}
+                    {d.snowCm > 0 && <p className={`mx-auto mt-1.5 w-fit rounded-full px-2 py-0.5 text-[0.7rem] font-medium ${d.snowCm >= 5 ? 'bg-[#5B7DB1] text-white' : 'bg-frost text-ink-soft'}`}>{snow(d.snowCm, s.tempUnit)}</p>}
                     {hasAppt && <p className="mx-auto mt-1.5 w-fit rounded-full bg-teal-wash px-2 py-0.5 text-[0.7rem] font-semibold text-teal-deep">Visit</p>}
                   </li>
                 );
