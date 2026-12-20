@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/inter';
+
+/* Design tokens. Colors are CSS variables so the high-contrast mode can swap them. */
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, serif;
+
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-mist: var(--mist);
+  --color-line: var(--line);
+  --color-teal: var(--teal);
+  --color-teal-deep: var(--teal-deep);
+  --color-teal-wash: var(--teal-wash);
+  --color-frost: var(--frost);
+  --color-amber: var(--amber);
+  --color-amber-wash: var(--amber-wash);
+  --color-danger: var(--danger);
+}
+
+:root {
+  --ink: #16243a;
+  --ink-soft: #46546a;
+  --ink-faint: #6b7789;
+  --paper: #faf7f1;
+  --card: #fffdf9;
+  --mist: #f2eee6;
+  --line: #e4ded2;
+  --teal: #3e7c7b;
+  --teal-deep: #2c5f5e;
+  --teal-wash: #e3efed;
+  --frost: #e6eef4;
+  --amber: #9a6420;
+  --amber-wash: #f7ecd9;
+  --danger: #a33a32;
+  color-scheme: light;
+}
+
+html.hc {
+  --ink: #000000;
+  --ink-soft: #111111;
+  --ink-faint: #222222;
+  --paper: #ffffff;
+  --card: #ffffff;
+  --mist: #f0f0f0;
+  --line: #000000;
+  --teal: #00504f;
+  --teal-deep: #003a39;
+  --teal-wash: #d8f0ee;
+  --frost: #eaf2ff;
+  --amber: #6b3d00;
+  --amber-wash: #fff0d0;
+  --danger: #8a0000;
+}
+
+html { font-size: calc(16px * var(--scale, 1)); }
+
+body {
+  @apply bg-paper text-ink font-sans antialiased;
+  background-image: radial-gradient(1200px 500px at 85% -10%, color-mix(in srgb, var(--frost) 85%, transparent), transparent 70%);
+  background-attachment: fixed;
+}
+
+h1, h2, h3, .display { font-family: var(--font-display); font-optical-sizing: auto; letter-spacing: -0.01em; }
+
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
+
+/* Shared component classes (Tailwind v4 utilities so they compose with variants) */
+@utility card { @apply bg-card border border-line rounded-lg; box-shadow: 0 1px 2px rgb(22 36 58 / 0.04); }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap; }
+@utility btn-primary { @apply btn bg-ink text-paper hover:bg-teal-deep; }
+@utility btn-secondary { @apply btn border border-line bg-card text-ink hover:bg-mist; }
+@utility btn-ghost { @apply btn text-ink-soft hover:bg-mist hover:text-ink; }
+@utility btn-danger { @apply btn text-danger hover:bg-danger/10; }
+@utility field { @apply w-full rounded-md border border-line bg-card px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/25; }
+@utility label { @apply block text-sm font-medium text-ink mb-1.5; }
+@utility eyebrow { @apply text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint; }
+@utility chip { @apply inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium; }
+
+html.hc .card, html.hc .field, html.hc .btn-secondary { border-width: 2px; }
+html.hc body { background-image: none; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+html.rm *, html.rm *::before, html.rm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@media print {
+  body { background: white !important; }
+  .no-print { display: none !important; }
+  .print-area { box-shadow: none !important; border: none !important; padding: 0 !important; }
+  main { padding: 0 !important; }
+}

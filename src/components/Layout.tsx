@@ -1,0 +1,142 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { CalendarDays, ClipboardCheck, FileText, Home, Menu, Settings as Cog, Snowflake, Users, X, Compass } from 'lucide-react';
+import { useStore } from '../store/AppStore';
+import { Avatar } from './ui';
+import { DemoGuide } from './DemoGuide';
+
+const NAV = [
+  { to: '/', label: 'Today', icon: Home },
+  { to: '/appointments', label: 'Appointments', icon: CalendarDays },
+  { to: '/winter', label: 'Winter planning', icon: Snowflake },
+  { to: '/care-team', label: 'Care team', icon: Users },
+  { to: '/checklists', label: 'Checklists', icon: ClipboardCheck },
+  { to: '/prep', label: 'Prep sheet', icon: FileText },
+  { to: '/settings', label: 'Settings', icon: Cog },
+];
+
+export function Logo() {
+  return (
+    <span className="flex items-center gap-2.5">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden>
+        <rect width="32" height="32" rx="7" fill="var(--ink)" />
+        <path d="M7 21c4-7 8-10 9-10s5 3 9 10" fill="none" stroke="#7FB5B0" strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="16" cy="9" r="2.2" fill="#F3E9D8" />
+      </svg>
+      <span className="display text-xl font-medium tracking-tight">WarmPath</span>
+    </span>
+  );
+}
+
+function PerspectiveSwitch() {
+  const { data, me, setSettings } = useStore();
+  return (
+    <div>
+      <label htmlFor="perspective" className="eyebrow mb-1.5 block">Viewing as</label>
+      <div className="flex items-center gap-2 rounded-md border border-line bg-card px-2 py-1.5">
+        <Avatar person={me} size={26} />
+        <select
+          id="perspective"
+          className="w-full bg-transparent text-sm font-medium focus:outline-none"
+          value={me.id}
+          onChange={(e) => setSettings({ perspectiveId: e.target.value })}
+        >
+          {data.people.map((p) => (
+            <option key={p.id} value={p.id}>{p.name} ({p.role === 'patient' ? 'patient' : p.relation.toLowerCase()})</option>
+          ))}
+        </select>
+      </div>
+      <p className="mt-1.5 text-xs leading-snug text-ink-faint">Simulated profiles on this device. Switching shows each person's view; nothing syncs between devices.</p>
+    </div>
+  );
+}
+
+function SideNav({ onNavigate }: { onNavigate?: () => void }) {
+  const { data, setSettings } = useStore();
+  return (
+    <div className="flex h-full flex-col gap-6">
+      <nav aria-label="Main" className="flex flex-col gap-0.5">
+        {NAV.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-md px-3 py-2 text-[0.95rem] transition-colors ${isActive ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-mist hover:text-ink'}`
+            }
+          >
+            <Icon size={18} strokeWidth={1.75} aria-hidden />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="mt-auto space-y-4">
+        {!data.settings.showGuide && (
+          <button className="btn-secondary w-full" onClick={() => setSettings({ showGuide: true })}>
+            <Compass size={16} /> Show demo guide
+          </button>
+        )}
+        <PerspectiveSwitch />
+      </div>
+    </div>
+  );
+}
+
+export function Layout({ children }: { children: ReactNode }) {
+  const { data: { settings }, saveError } = useStore();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  // Apply accessibility preferences to the whole document.
+  useEffect(() => {
+    const html = document.documentElement;
+    html.style.setProperty('--scale', String(settings.textScale));
+    html.classList.toggle('hc', settings.highContrast);
+    html.classList.toggle('rm', settings.reducedMotion);
+  }, [settings.textScale, settings.highContrast, settings.reducedMotion]);
+
+  useEffect(() => { window.scrollTo(0, 0); setMenuOpen(false); }, [pathname]);
+
+  return (
+    <div className="min-h-screen">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">Skip to main content</a>
+
+      {/* Desktop sidebar */}
+      <aside className="no-print fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-line bg-paper/80 px-4 py-6 backdrop-blur lg:flex">
+        <div className="mb-8 px-2"><Logo /></div>
+        <SideNav />
+      </aside>
+
+      {/* Mobile top bar */}
+      <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-line bg-paper/90 px-4 py-3 backdrop-blur lg:hidden">
+        <Logo />
+        <button className="btn-ghost px-2" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}><Menu size={22} /></button>
+      </header>
+      {menuOpen && (
+        <div className="no-print fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="absolute inset-0 bg-ink/30" onClick={() => setMenuOpen(false)} />
+          <div className="rise absolute inset-y-0 right-0 flex w-72 flex-col bg-paper px-4 py-5 shadow-xl">
+            <div className="mb-6 flex items-center justify-between px-2">
+              <Logo />
+              <button className="btn-ghost px-2" onClick={() => setMenuOpen(false)} aria-label="Close menu" autoFocus><X size={20} /></button>
+            </div>
+            <SideNav onNavigate={() => setMenuOpen(false)} />
+          </div>
+        </div>
+      )}
+
+      <main id="main" className="px-4 pb-28 pt-6 sm:px-6 lg:ml-64 lg:px-10 lg:pt-10">
+        <div className="mx-auto max-w-6xl">
+          {saveError && (
+            <p role="alert" className="no-print mb-4 rounded-md border border-danger/40 bg-danger/5 px-4 py-2 text-sm text-danger">
+              Changes could not be saved on this device (storage may be full or disabled). They will be lost when you close the page.
+            </p>
+          )}
+          {children}
+        </div>
+      </main>
+      <DemoGuide />
+    </div>
+  );
+}

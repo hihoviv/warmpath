@@ -1,0 +1,249 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Bell, CalendarPlus, Car, ClipboardList, Clock, ListPlus, MapPin, Snowflake } from 'lucide-react';
+import { useStore } from '../store/AppStore';
+import { useEditor } from '../components/Editors';
+import { useWeather } from '../hooks/useWeather';
+import { buildAlerts } from '../services/alerts';
+import { describe, temp, wind, travelNote } from '../services/weather';
+import { Avatar, Empty, Section, Segmented } from '../components/ui';
+import { ChecklistCard, TaskRow, TransportLine, WeatherChip, WeatherIcon, transportLabel } from '../components/shared';
+import { fmtDate, fmtTime, relDay, ymd } from '../utils/date';
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+export function Dashboard() {
+  const { data, me, personName, setSettings } = useStore();
+  const open = useEditor();
+  const weather = useWeather();
+  const { settings } = data;
+  const w = settings.widgets;
+  const [taskFilter, setTaskFilter] = useState<'all' | 'mine'>(me.role === 'caregiver' ? 'mine' : 'all');
+
+  const now = new Date();
+  const upcoming = data.appointments.filter((a) => a.status === 'scheduled' && new Date(a.start).getTime() + a.durationMin * 60000 >= now.getTime()).sort((a, b) => a.start.localeCompare(b.start));
+  const next = upcoming[0];
+  const nextRides = next ? data.transports.filter((t) => t.appointmentId === next.id && t.status !== 'cancelled') : [];
+  const nextChecklist = next ? data.checklists.find((c) => c.appointmentId === next.id) : undefined;
+  const openTasks = data.tasks
+    .filter((t) => t.status === 'open' && (taskFilter === 'all' || t.assigneeId === me.id))
+    .sort((a, b) => a.due.localeCompare(b.due));
+  const rides = data.transports
+    .filter((t) => t.status !== 'cancelled' && new Date(t.pickupTime) >= new Date(now.getTime() - 3600000))
+    .sort((a, b) => a.pickupTime.localeCompare(b.pickupTime));
+  const alerts = buildAlerts(data, weather.forDate);
+  const caregivers = data.people.filter((p) => p.role === 'caregiver');
+  const today = now.getDay();
+  const todayForecast = weather.forDate(ymd(now));
+
+  return (
+    <div>
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <p className="eyebrow mb-1.5">{fmtDate(now, { ...settings, dateFormat: 'long' })}</p>
+          <h1 className="text-3xl font-normal md:text-[2.6rem] md:leading-tight">{greeting()}, {me.name.split(' ')[0]}.</h1>
+          <p className="mt-1.5 text-ink-soft">
+            {me.role === 'patient' ? 'Here is what is coming up this winter, and who is helping.' : `You are helping ${data.people.find((p) => p.role === 'patient')?.name.split(' ')[0] ?? 'the patient'}. Here is what needs attention.`}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Quick actions">
+          <button className="btn-primary" onClick={() => open({ type: 'appointment' })}><CalendarPlus size={16} /> Add appointment</button>
+          <button className="btn-secondary" onClick={() => open({ type: 'task' })}><ListPlus size={16} /> Add task</button>
+          <button className="btn-secondary" onClick={() => open({ type: 'transport', defaults: next ? { appointmentId: next.id } : undefined })}><Car size={16} /> Request a ride</button>
+        </div>
+      </header>
+
+      {alerts.length > 0 && (
+        <section aria-label="Heads up" className="rise mb-6 rounded-lg border border-line bg-frost/60 px-5 py-4">
+          <h2 className="mb-2 flex items-center gap-2 font-sans text-sm font-semibold"><Bell size={15} aria-hidden /> Heads up</h2>
+          <ul className="grid gap-x-6 gap-y-1.5 md:grid-cols-2">
+            {alerts.map((a) => (
+              <li key={a.id}>
+                <Link to={a.link} className="group flex items-start gap-2 text-sm text-ink-soft hover:text-ink">
+                  <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${a.kind === 'weather' ? 'bg-[#5B7DB1]' : a.kind === 'task' ? 'bg-amber' : 'bg-teal'}`} aria-hidden />
+                  <span className="group-hover:underline">{a.text}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        {w.nextAppointment && (
+          <section aria-label="Next appointment" className="card rise relative overflow-hidden p-6 xl:col-span-2">
+            <div aria-hidden className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-frost blur-2xl" />
+            <p className="eyebrow relative mb-3">Next appointment</p>
+            {next ? (
+              <div className="relative">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <h2 className="text-2xl font-normal md:text-[1.9rem]">{next.title}</h2>
+                    <p className="mt-1 text-ink-soft">{next.clinic}</p>
+                  </div>
+                  <div className="sm:text-right">
+                    <p className="display text-3xl font-light">{fmtTime(next.start, settings)}</p>
+                    <p className="text-sm text-ink-soft">{relDay(next.start)} · {fmtDate(next.start, settings)}</p>
+                  </div>
+                </div>
+                <div className="mt-5 grid gap-3 border-t border-line pt-5 text-sm md:grid-cols-3">
+                  <div className="flex items-start gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-teal" aria-hidden /><span>{next.location}</span></div>
+                  <div className="flex items-start gap-2">
+                    <Car size={16} className="mt-0.5 shrink-0 text-teal" aria-hidden />
+                    <span>
+                      {nextRides.length === 0 ? <span className="text-amber">No ride planned</span> : nextRides.map((r) => (
+                        <span key={r.id} className="block">{r.kind === 'backup' ? 'Backup: ' : ''}{transportLabel(r, personName)} <span className="text-ink-faint">({r.status})</span></span>
+                      ))}
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Snowflake size={16} className="mt-0.5 shrink-0 text-teal" aria-hidden />
+                    <span>{weather.forDate(ymd(next.start)) ? <WeatherChip day={weather.forDate(ymd(next.start))} /> : <span className="text-ink-faint">Forecast not available yet</span>}</span>
+                  </div>
+                </div>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <Link to={`/appointments/${next.id}`} className="btn-primary">Open appointment <ArrowRight size={15} /></Link>
+                  <Link to={`/prep?appointment=${next.id}`} className="btn-secondary">Prep sheet</Link>
+                </div>
+              </div>
+            ) : (
+              <Empty icon={<CalendarPlus size={18} />} title="No upcoming appointments">
+                <button className="btn-secondary mt-3" onClick={() => open({ type: 'appointment' })}>Add one</button>
+              </Empty>
+            )}
+          </section>
+        )}
+
+        {w.weather && (
+          <section aria-label="Local weather" className="card rise flex flex-col bg-gradient-to-b from-frost/70 to-card p-6">
+            <div className="flex items-center justify-between">
+              <p className="eyebrow">Weather · {settings.location.name.split(',')[0]}</p>
+              <span className={`chip ${weather.demo ? 'bg-amber-wash text-amber' : 'bg-teal-wash text-teal-deep'}`}>{weather.demo ? 'Demo data' : 'Live'}</span>
+            </div>
+            {weather.loading ? (
+              <div className="mt-6 space-y-3" aria-busy="true" aria-label="Loading weather">
+                <div className="h-10 w-24 animate-pulse rounded bg-mist" /><div className="h-4 w-40 animate-pulse rounded bg-mist" />
+              </div>
+            ) : weather.error ? (
+              <div className="mt-4 text-sm">
+                <p className="text-ink-soft">Live weather is unavailable right now ({weather.error}).</p>
+                <div className="mt-3 flex gap-2"><button className="btn-secondary" onClick={weather.retry}>Try again</button><button className="btn-ghost" onClick={() => setSettings({ weatherSource: 'demo' })}>Use demo weather</button></div>
+              </div>
+            ) : weather.forecast && (
+              <>
+                <div className="mt-4 flex items-center gap-4">
+                  <WeatherIcon code={weather.forecast.current.code} size={44} className="text-teal-deep" />
+                  <div>
+                    <p className="display text-5xl font-light">{temp(weather.forecast.current.tempC, settings.tempUnit)}</p>
+                    <p className="text-sm text-ink-soft">{describe(weather.forecast.current.code)} · wind {wind(weather.forecast.current.windKmh, settings.tempUnit)}</p>
+                  </div>
+                </div>
+                {todayForecast && <p className="mt-3 text-sm text-ink-soft">Today: high {temp(todayForecast.maxC, settings.tempUnit)}, low {temp(todayForecast.minC, settings.tempUnit)}{travelNote(todayForecast) ? `. ${travelNote(todayForecast)}` : ''}</p>}
+                <Link to="/winter" className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-medium text-teal-deep hover:underline">Full forecast <ArrowRight size={14} /></Link>
+              </>
+            )}
+          </section>
+        )}
+
+        {w.checklist && (
+          <Section title="Today's preparation" className="xl:col-span-1" action={next && <Link to="/checklists" className="text-sm text-teal-deep hover:underline">All checklists</Link>}>
+            {nextChecklist ? <ChecklistCard list={nextChecklist} compact showAppointment /> : (
+              <Empty icon={<ClipboardList size={18} />} title="No checklist for the next appointment">
+                <Link to="/checklists" className="btn-secondary mt-3">Attach a checklist</Link>
+              </Empty>
+            )}
+          </Section>
+        )}
+
+        {w.tasks && (
+          <Section
+            title="Outstanding tasks"
+            action={<Segmented label="Task filter" value={taskFilter} onChange={setTaskFilter} options={[{ value: 'all', label: 'All' }, { value: 'mine', label: 'Mine' }]} />}
+          >
+            {openTasks.length ? <ul className="divide-y divide-line/70">{openTasks.slice(0, 6).map((t) => <TaskRow key={t.id} task={t} />)}</ul> : (
+              <Empty icon={<ClipboardList size={18} />} title={taskFilter === 'mine' ? 'Nothing assigned to you' : 'All caught up'} />
+            )}
+            {openTasks.length > 6 && <Link to="/care-team" className="mt-2 block text-sm text-teal-deep hover:underline">View all {openTasks.length} tasks</Link>}
+          </Section>
+        )}
+
+        {w.transport && (
+          <Section title="Rides" action={<button className="btn-ghost px-2 text-sm" onClick={() => open({ type: 'transport', defaults: next ? { appointmentId: next.id } : undefined })}>Add</button>}>
+            {rides.length ? <div className="divide-y divide-line/70">{rides.slice(0, 4).map((t) => <TransportLine key={t.id} t={t} />)}</div> : <Empty icon={<Car size={18} />} title="No rides scheduled" />}
+          </Section>
+        )}
+
+        {w.caregivers && (
+          <Section title="Who's available today" action={<Link to="/care-team" className="text-sm text-teal-deep hover:underline">Care team</Link>}>
+            <ul className="space-y-3">
+              {caregivers.map((c) => {
+                const slots = c.availability.filter((a) => a.day === today);
+                return (
+                  <li key={c.id} className="flex items-center gap-3">
+                    <Avatar person={c} size={32} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{c.name}</p>
+                      <p className="text-xs text-ink-faint">{c.relation}{c.canDrive ? ' · can drive' : ''}</p>
+                    </div>
+                    <span className={`chip ${slots.length ? 'bg-teal-wash text-teal-deep' : 'bg-mist text-ink-faint'}`}>
+                      {slots.length ? <><Clock size={11} aria-hidden /> {slots.map((s) => `${s.start}–${s.end}`).join(', ')}</> : 'Not today'}
+                    </span>
+                  </li>
+                );
+              })}
+              {caregivers.length === 0 && <Empty icon={<Clock size={18} />} title="No caregivers added yet" />}
+            </ul>
+          </Section>
+        )}
+
+        {w.upcoming && (
+          <Section title="Upcoming appointments" className="xl:col-span-2" action={<Link to="/appointments" className="text-sm text-teal-deep hover:underline">Calendar</Link>}>
+            {upcoming.length ? (
+              <ul className="divide-y divide-line/70">
+                {upcoming.slice(0, 5).map((a) => (
+                  <li key={a.id}>
+                    <Link to={`/appointments/${a.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 hover:bg-mist/50">
+                      <div className="w-14 text-center">
+                        <p className="eyebrow">{new Date(a.start).toLocaleDateString('en-US', { month: 'short' })}</p>
+                        <p className="display text-2xl leading-none">{new Date(a.start).getDate()}</p>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium">{a.title}</p>
+                        <p className="truncate text-sm text-ink-soft">{fmtTime(a.start, settings)} · {a.clinic || a.location}</p>
+                      </div>
+                      <WeatherChip day={weather.forDate(ymd(a.start))} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : <Empty icon={<CalendarPlus size={18} />} title="Nothing scheduled" />}
+          </Section>
+        )}
+
+        {w.activity && (
+          <Section title="Recent activity">
+            {data.activity.length ? (
+              <ol className="space-y-3">
+                {[...data.activity].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6).map((ac) => {
+                  const p = data.people.find((x) => x.id === ac.actorId);
+                  return (
+                    <li key={ac.id} className="flex gap-3 text-sm">
+                      {p && <Avatar person={p} size={24} />}
+                      <p className="text-ink-soft"><span className="font-medium text-ink">{p?.name.split(' ')[0] ?? 'Someone'}</span> {ac.text}<span className="block text-xs text-ink-faint">{relDay(ac.at)}, {fmtTime(ac.at, settings)}</span></p>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : <Empty icon={<Clock size={18} />} title="No activity yet" />}
+          </Section>
+        )}
+      </div>
+      {Object.values(w).every((v) => !v) && (
+        <Empty icon={<ClipboardList size={18} />} title="All dashboard widgets are hidden"><Link to="/settings" className="underline">Choose widgets in Settings</Link></Empty>
+      )}
+    </div>
+  );
+}

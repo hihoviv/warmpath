@@ -1,0 +1,137 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Car, CheckCircle2, ClipboardList, Clock, FileText, ListPlus, MapPin, Pencil, RotateCcw, ShieldCheck } from 'lucide-react';
+import { useStore } from '../store/AppStore';
+import { useEditor } from '../components/Editors';
+import { useWeather } from '../hooks/useWeather';
+import { describe, snow, temp, travelNote, wind } from '../services/weather';
+import { Empty, Section } from '../components/ui';
+import { ChecklistCard, TaskRow, TransportLine, WeatherIcon } from '../components/shared';
+import { fmtDate, fmtTime, relDay, uid, ymd } from '../utils/date';
+
+export function AppointmentDetail() {
+  const { id } = useParams();
+  const { data, upsert } = useStore();
+  const open = useEditor();
+  const weather = useWeather();
+  const [templateId, setTemplateId] = useState(data.templates[0]?.id ?? '');
+  const a = data.appointments.find((x) => x.id === id);
+  const s = data.settings;
+
+  if (!a) {
+    return <Empty icon={<ClipboardList size={18} />} title="This appointment no longer exists"><Link to="/appointments" className="underline">Back to the calendar</Link></Empty>;
+  }
+
+  const rides = data.transports.filter((t) => t.appointmentId === a.id).sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'primary' ? -1 : 1));
+  const hasBackup = rides.some((t) => t.kind === 'backup' && t.status !== 'cancelled');
+  const checklist = data.checklists.find((c) => c.appointmentId === a.id);
+  const tasks = data.tasks.filter((t) => t.appointmentId === a.id).sort((x, y) => x.due.localeCompare(y.due));
+  const day = weather.forDate(ymd(a.start));
+  const note = day && travelNote(day);
+  const end = new Date(new Date(a.start).getTime() + a.durationMin * 60000);
+  const completed = a.status === 'completed';
+
+  function attachTemplate() {
+    const t = data.templates.find((x) => x.id === templateId);
+    if (!t) return;
+    upsert('checklists', { id: uid(), name: t.name, appointmentId: a!.id, items: t.items.map((text) => ({ id: uid(), text, done: false })) }, `attached "${t.name}" to ${a!.title}`);
+  }
+
+  return (
+    <div>
+      <Link to="/appointments" className="mb-5 inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink"><ArrowLeft size={15} /> Calendar</Link>
+
+      <header className="card rise relative mb-6 overflow-hidden p-6 md:p-8">
+        <div aria-hidden className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-frost blur-2xl" />
+        <div className="relative flex flex-wrap items-start justify-between gap-6">
+          <div>
+            <p className="eyebrow mb-2">{completed ? 'Completed appointment' : relDay(a.start)}</p>
+            <h1 className="text-3xl font-normal md:text-[2.5rem] md:leading-tight">{a.title}</h1>
+            {a.clinic && <p className="mt-1 text-lg text-ink-soft">{a.clinic}</p>}
+            <div className="mt-5 flex flex-col gap-2 text-sm sm:flex-row sm:gap-6">
+              <span className="flex items-center gap-2"><Clock size={16} className="text-teal" aria-hidden />{fmtDate(a.start, s)} · {fmtTime(a.start, s)}–{fmtTime(end, s)}</span>
+              <span className="flex items-center gap-2"><MapPin size={16} className="text-teal" aria-hidden />{a.location}</span>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-secondary" onClick={() => open({ type: 'appointment', initial: a })}><Pencil size={15} /> Edit</button>
+            <button
+              className="btn-secondary"
+              onClick={() => upsert('appointments', { ...a, status: completed ? 'scheduled' : 'completed' }, completed ? `reopened "${a.title}"` : `marked "${a.title}" as completed`)}
+            >
+              {completed ? <><RotateCcw size={15} /> Reopen</> : <><CheckCircle2 size={15} /> Mark completed</>}
+            </button>
+            <Link to={`/prep?appointment=${a.id}`} className="btn-primary"><FileText size={15} /> Prep sheet</Link>
+          </div>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <Section title="Weather that day" className="bg-gradient-to-b from-frost/50 to-card">
+          {weather.loading ? <div className="h-16 animate-pulse rounded bg-mist" aria-label="Loading weather" /> :
+            weather.error ? <p className="text-sm text-ink-soft">Live weather is unavailable. <Link to="/winter" className="underline">Open winter planning</Link> to retry or switch to demo data.</p> :
+            day ? (
+              <div>
+                <div className="flex items-center gap-4">
+                  <WeatherIcon code={day.code} size={40} className="text-teal-deep" />
+                  <div>
+                    <p className="font-medium">{describe(day.code)}</p>
+                    <p className="text-sm text-ink-soft">High {temp(day.maxC, s.tempUnit)} · Low {temp(day.minC, s.tempUnit)}</p>
+                  </div>
+                </div>
+                <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+                  <div className="rounded-md bg-card/70 p-2"><dt className="text-xs text-ink-faint">Snowfall</dt><dd className="font-medium">{snow(day.snowCm, s.tempUnit)}</dd></div>
+                  <div className="rounded-md bg-card/70 p-2"><dt className="text-xs text-ink-faint">Max wind</dt><dd className="font-medium">{wind(day.windKmh, s.tempUnit)}</dd></div>
+                </dl>
+                {note && <p className="mt-3 rounded-md border border-line bg-card px-3 py-2 text-sm">{note}</p>}
+                <p className="mt-3 text-xs text-ink-faint">{weather.demo ? 'Simulated demo forecast.' : 'Live forecast from Open-Meteo.'} For planning travel only.</p>
+              </div>
+            ) : <p className="text-sm text-ink-soft">The forecast doesn't reach this date yet. Check back closer to the day.</p>}
+        </Section>
+
+        <Section
+          title="Transportation"
+          className="xl:col-span-2"
+          action={<button className="btn-ghost px-2 text-sm" onClick={() => open({ type: 'transport', defaults: { appointmentId: a.id, kind: rides.some((r) => r.kind === 'primary') ? 'backup' : 'primary' } })}>Add ride</button>}
+        >
+          {rides.length ? <div className="divide-y divide-line/70">{rides.map((t) => <TransportLine key={t.id} t={t} />)}</div> : <Empty icon={<Car size={18} />} title="No ride planned yet" />}
+          {!completed && !hasBackup && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed border-teal/50 bg-teal-wash/40 px-4 py-3">
+              <p className="flex items-center gap-2 text-sm"><ShieldCheck size={16} className="text-teal" aria-hidden />No backup plan yet{note ? ', and the forecast shows winter weather' : ''}.</p>
+              <button className="btn-primary" onClick={() => open({ type: 'transport', defaults: { appointmentId: a.id, kind: 'backup', mode: 'rideshare' } })}>Create backup plan</button>
+            </div>
+          )}
+        </Section>
+
+        <Section title="Preparation checklist" className="xl:col-span-2">
+          {checklist ? <ChecklistCard list={checklist} /> : data.templates.length ? (
+            <div>
+              <p className="mb-3 text-sm text-ink-soft">Attach a checklist from one of your templates.</p>
+              <div className="flex flex-wrap gap-2">
+                <label htmlFor="tpl" className="sr-only">Template</label>
+                <select id="tpl" className="field max-w-xs" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
+                  {data.templates.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.items.length} items)</option>)}
+                </select>
+                <button className="btn-primary" onClick={attachTemplate}>Attach checklist</button>
+              </div>
+            </div>
+          ) : <Empty icon={<ClipboardList size={18} />} title="No templates yet"><Link className="underline" to="/checklists">Create one</Link></Empty>}
+        </Section>
+
+        <Section title="Related tasks" action={<button className="btn-ghost px-2 text-sm" onClick={() => open({ type: 'task', defaults: { appointmentId: a.id, due: ymd(a.start) } })}><ListPlus size={15} /> Add</button>}>
+          {tasks.length ? <ul className="divide-y divide-line/70">{tasks.map((t) => <TaskRow key={t.id} task={t} />)}</ul> : <Empty icon={<ListPlus size={18} />} title="No tasks linked" />}
+        </Section>
+
+        <Section title="Notes" className="xl:col-span-1">
+          {a.notes ? <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">{a.notes}</p> : <p className="text-sm text-ink-faint">No notes yet. Use Edit to add check-in or parking details.</p>}
+        </Section>
+
+        <Section title="Questions for the healthcare team" className="xl:col-span-2">
+          {a.questions.length ? (
+            <ol className="list-decimal space-y-1.5 pl-5 text-sm marker:text-ink-faint">{a.questions.map((q, i) => <li key={i}>{q}</li>)}</ol>
+          ) : <p className="text-sm text-ink-faint">No questions yet. Use Edit to add them, then turn them into a prep sheet.</p>}
+        </Section>
+      </div>
+    </div>
+  );
+}

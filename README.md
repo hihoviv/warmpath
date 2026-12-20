@@ -1,0 +1,135 @@
+# WarmPath
+
+**Making the journey through winter care easier.**
+
+WarmPath is a web app that helps cancer patients and their caregivers handle the *logistics* of winter: appointments, rides, backup plans when snow hits, everyday help like groceries and snow clearing, and getting ready for each visit.
+
+It handles logistics only. It never interprets symptoms, recommends medication, judges medical urgency, or replaces the care team.
+
+Built for the CodeTheCure Winter Hackathon 2026–2027.
+
+---
+
+## The problem
+
+In winter, getting to an oncology appointment can turn into a logistics project. A snowstorm can cancel a ride. Icy walkways need clearing. A caregiver may only be free on certain mornings. The questions you meant to ask get forgotten in the rush. All of this usually lives in scattered texts, calendars and sticky notes.
+
+WarmPath puts it in one place and connects it to the weather forecast, so a family can see early that, for example, "the infusion is Tuesday, 7 inches of snow are forecast, and we don't have a backup ride yet."
+
+## Features
+
+| Area | What works |
+|---|---|
+| **Dashboard** | Date and local weather, next appointment (with ride, forecast and links), heads-up panel, today's prep checklist, outstanding tasks (All / Mine), rides, who's available today, upcoming appointments, recent activity, quick actions. Every widget reads live app data. |
+| **Appointments** | Month, week and list views; create, edit, delete; location, notes and questions; mark completed or reopen; filter upcoming/past/all; search across name, clinic, address, notes and questions. |
+| **Appointment page** | Weather for that day, primary and backup rides, attached checklist, related tasks, notes, questions, one-click backup-plan creation. |
+| **Winter planning** | Live forecast from Open-Meteo (current conditions + 7 days), or a clearly labeled **demo forecast**. Appointments next to their day's forecast, snowfall chart, backup ride planning, user-defined transportation reminders, checklist progress, logistics due this week. Error state with retry and demo fallback. |
+| **Care team** | Caregiver profiles (add/edit/remove), weekly availability, shared week schedule, quick help requests (ride, groceries, meal, snow clearing), task filters, "I'll do it" claiming for caregivers, completion chart, activity timeline. |
+| **Checklists** | Reusable templates (create/edit/delete), checklists from a template or blank, attach to an appointment, add/remove/check items, progress bars. |
+| **Prep sheet** | Turns an appointment's notes, questions, rides, forecast, checklist and tasks into a printable sheet. Questions are grouped by topic. Copy as plain text or print. |
+| **Settings** | Text size (4 levels), high contrast, reduced motion, in-app reminder preferences, °F/°C, date and time format, preferred location (city search), dashboard widget toggles, demo reset. All saved. |
+| **Perspectives** | Switch between the patient (Elena) and three caregivers (Jordan, Sam, Priya) to see each person's view. |
+| **Demo walkthrough** | A floating guide with 7 steps. Each checkmark is based on real app data (for example, step 4 ticks only when a backup ride actually exists). |
+
+## Run it locally
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+cd warmpath
+```
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Then open the address it prints (usually http://localhost:5173).
+
+Other commands:
+
+```bash
+npm test
+```
+
+```bash
+npm run build
+```
+
+`npm test` runs the unit tests. `npm run build` type-checks the code and creates a production build in `dist/`, which can go on any static host because the app uses hash-based URLs (`/#/winter`).
+
+## Three-minute demo walkthrough
+
+The app opens with fictional data and the demo guide in the bottom-right corner.
+
+1. **Dashboard (0:00–0:30).** Point out today's weather, the **Heads up** panel (it already warns that heavy snow is forecast for the infusion day), and the next-appointment card.
+2. **Review the appointment (0:30–0:55).** Click **Open appointment**. Show the date, address, Jordan's confirmed ride and the "Weather that day" card: heavy snow, 7 inches.
+3. **Check the weather (0:55–1:20).** Open **Winter planning**. Show the 7-day forecast with the appointment day highlighted, the snowfall chart, and the **Live weather / Demo weather** switch. Explain that demo data is always labeled.
+4. **Create a backup ride (1:20–1:50).** Back on the appointment, click **Create backup plan**. Try saving it empty to show validation, then enter "Northside Volunteer Drivers" and save. The dashboard warning now says the backup ride is in place.
+5. **Assign a caregiver task (1:50–2:15).** Switch **Viewing as** to Jordan. On **Care team**, click **I'll do it** on the open meal request. The task list, the chart and the activity timeline update.
+6. **Complete the checklist (2:15–2:35).** On the appointment page, tick the remaining checklist items. The progress bar fills and the dashboard updates.
+7. **Generate the prep sheet (2:35–3:00).** Click **Prep sheet**. Show the grouped questions, the ride and weather summary, then **Print** or **Copy text**.
+
+To start over, use **Reset demo data** in the guide or in Settings.
+
+## How the code is organized
+
+```
+src/
+  types.ts              Typed data models (Appointment, Task, Transport, Person…)
+  data/demo.ts          The fictional scenario, with dates relative to today
+  services/
+    storage.ts          The ONLY file that touches localStorage
+    weather.ts          Open-Meteo calls, demo forecast, unit conversion, travel notes
+    prepDoc.ts          Rule-based prep-sheet logic (+ tests)
+    alerts.ts           Builds the dashboard "Heads up" items (+ tests)
+  store/AppStore.tsx    App-wide state: upsert/remove/settings, activity log
+  hooks/useWeather.ts   Fetches and caches the forecast; loading/error states
+  components/           Layout, demo guide, forms, dialogs, shared widgets
+  pages/                One file per screen
+  utils/date.ts         Date formatting that respects the user's settings
+```
+
+### Key decisions, in plain English
+
+- **React + TypeScript + Vite + Tailwind.** React builds the screens from reusable pieces. TypeScript catches mistakes before the app runs (for example, misspelling `appointmentId`). Vite starts the dev server instantly. Tailwind keeps styling consistent through shared design tokens.
+- **One store, one storage file.** All data lives in a single React context (`AppStore`). Pages never touch the browser's storage directly. They call `upsert` (create or update) and `remove`. Only `services/storage.ts` knows about `localStorage`, so moving to a real database later means changing one file instead of every page.
+- **Deletes keep data consistent.** Deleting an appointment also removes its rides and reminders and unlinks its tasks and checklists. Removing a caregiver unassigns their tasks. Nothing is left pointing at something that no longer exists.
+- **The activity log is automatic.** Every change can pass a short description, and the store records it with whoever the current perspective is. That's what fills the timeline.
+- **Weather is logistics, not health.** `travelNote()` only says things like "Some snow forecast: allow extra travel time." There are no risk scores and no medical judgments.
+- **Live vs demo weather is explicit.** A setting chooses the source. Every weather display shows a "Live" or "Demo data" label. If Open-Meteo fails, you see the error, a retry button and a demo option. The app never quietly substitutes fake data.
+- **The prep sheet is rule-based, not AI.** Questions are sorted by matching keywords (for example "insurance" goes to *Insurance & paperwork*). Notes are split into sentences. Nothing is invented, and the page says so.
+- **Accessible by default.** Real `<button>`, `<label>` and `<dialog>` elements, so keyboard and screen-reader support come built in. There is a skip link, visible focus rings, `role="switch"` toggles and progress bars with labels. Text size changes the root font size, so the whole layout scales.
+- **Hash routing and code splitting.** URLs look like `/#/care-team`, which works on any static host. The two pages with charts load on demand, which cut the first download from about 820 KB to about 370 KB.
+
+## Testing
+
+- **Automated:** `npm test` runs 7 unit tests covering question categorization, note splitting, plain-text output and heads-up alert rules (including notification preferences and the backup-ride note). One of these tests caught a real bug: the demo data shared one settings object between resets.
+- **Type checking:** `npm run build` runs the TypeScript compiler with strict settings. It passes with no errors.
+- **Manual, in a browser:** the full 7-step demo, form validation, create/edit/delete, search, calendar views, persistence after reload, live weather, the weather error state (forced with an invalid location), city search, text size, high contrast, and a 375 px phone layout with no horizontal scrolling on any page.
+
+There are no automated end-to-end or screen-reader tests yet.
+
+## Known limitations
+
+- **Single device only.** Data lives in this browser's localStorage. The patient/caregiver switch is a simulation on one device. There is no real multi-user sync, login or sharing.
+- **No external notifications.** Reminders appear inside the app (Heads up panel) only. No push, SMS or email.
+- **The forecast reaches 14 days ahead.** Later appointments show no weather.
+- **Keyword-based question sorting** can put an unusual question in the wrong group. It never changes the question's wording.
+- **Not for real health data.** The prototype has no encryption, accounts or compliance work. Use fictional information only.
+- Clearing browser data erases everything. There is no export yet.
+
+## Privacy
+
+WarmPath sends only two kinds of requests outside the browser, both to Open-Meteo: the location's coordinates (for the forecast) and the city name you type (for location search). Nothing else leaves the device.
+
+## AI assistance disclosure
+
+This project was built with substantial help from Claude (Anthropic's AI assistant, used through Claude Code). The AI wrote most of the initial code, the demo data and this README from my written specification. I directed the product requirements, the scenario and the priorities, and I am responsible for reviewing and understanding the code. See [DEVLOG.md](DEVLOG.md) for details and for what I still need to review.
+
+The app itself uses **no AI**. The prep-sheet "assistant" is deterministic code in `src/services/prepDoc.ts`.
+
+All people, clinics, addresses and phone numbers in the demo are fictional. No research claims or patient validation are made.
