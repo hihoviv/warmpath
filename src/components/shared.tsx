@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Car, Check, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Plus, Snowflake, Sun, Trash2, X } from 'lucide-react';
+import { Car, Check, Cloud, Repeat, Share2, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Plus, Snowflake, Sun, Trash2, X } from 'lucide-react';
 import type { AppData, Appointment, Checklist, Task, Transport } from '../types';
 import { downloadFile, toIcs } from '../services/ics';
 import type { ReadinessItem } from '../services/readiness';
 import { useStore } from '../store/AppStore';
 import { describe, isIcy, isSnowy, temp, type DayForecast } from '../services/weather';
-import { fmtDate, fmtTime, fromYmd, daysBetween, uid } from '../utils/date';
+import { fmtDate, fmtTime, fromYmd, daysBetween, uid, ymd } from '../utils/date';
+import { nextRepeat } from '../store/records';
+import { shareMessage, shareText } from '../services/share';
 import { Avatar, Progress } from './ui';
 import { useEditor } from './Editors';
 import { TASK_CATEGORIES, TRANSPORT_MODES } from './forms';
@@ -65,13 +67,22 @@ export function TransportLine({ t }: { t: Transport }) {
 }
 
 export function TaskRow({ task, showAssignee = true }: { task: Task; showAssignee?: boolean }) {
-  const { data, upsert, personName } = useStore();
+  const { data, upsert, personName, notify } = useStore();
   const open = useEditor();
   const assignee = data.people.find((p) => p.id === task.assigneeId);
   const done = task.status === 'done';
   const overdue = !done && daysBetween(new Date(), fromYmd(task.due)) < 0;
-  const toggle = () =>
+  const toggle = () => {
     upsert('tasks', { ...task, status: done ? 'open' : 'done', completedAt: done ? null : new Date().toISOString() }, done ? `reopened "${task.title}"` : `completed "${task.title}"`);
+    const next = !done && nextRepeat(task, ymd(new Date()));
+    // Don't add a second copy if the task is ticked, unticked and ticked again.
+    if (next && !data.tasks.some((t) => t.title === next.title && t.due === next.due && t.status === 'open'))
+      upsert('tasks', next, `completed "${task.title}". The next one is due ${fmtDate(next.due, data.settings)}`);
+  };
+  const askForHelp = async () => {
+    const r = await shareText(task.title, `Can anyone help? ${task.title}, by ${fmtDate(task.due, { ...data.settings, dateFormat: 'long' })}.${task.details ? ` ${task.details}` : ''} Let me know if you can.`);
+    if (shareMessage[r]) notify(shareMessage[r]);
+  };
   return (
     <li className="group flex items-center gap-3 py-2">
       <button
@@ -86,10 +97,16 @@ export function TaskRow({ task, showAssignee = true }: { task: Task; showAssigne
       <button className="min-w-0 flex-1 text-left" onClick={() => open({ type: 'task', initial: task })} aria-label={`Edit task ${task.title}`}>
         <span className={`block text-sm ${done ? 'text-ink-faint line-through' : 'text-ink'}`}>{task.title}</span>
         <span className="block text-xs text-ink-faint">
+          {task.repeatDays && <><Repeat size={11} className="mr-0.5 inline align-[-1px]" aria-hidden /><span className="sr-only">Repeats every {task.repeatDays / 7} weeks. </span></>}
           {TASK_CATEGORIES.find((c) => c.value === task.category)?.label} · <span className={overdue ? 'font-medium text-danger' : ''}>{overdue ? 'Overdue, ' : 'Due '}{fmtDate(task.due, data.settings)}</span>
           {showAssignee && <> · {assignee ? personName(assignee.id) : <span className="text-amber">Open request</span>}</>}
         </span>
       </button>
+      {!done && !assignee && (
+        <button onClick={askForHelp} className="btn-ghost shrink-0 px-2 py-1 text-xs" aria-label={`Ask for help with "${task.title}" by text or chat`}>
+          <Share2 size={14} aria-hidden /> <span className="hidden sm:inline">Ask</span>
+        </button>
+      )}
       {showAssignee && assignee && <Avatar person={assignee} size={24} />}
     </li>
   );

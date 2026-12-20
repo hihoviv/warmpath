@@ -184,6 +184,7 @@ export function TaskForm({ initial, defaults, onDone }: { initial?: Task; defaul
     assigneeId: base.assigneeId ?? '',
     due: base.due ?? ymd(new Date()),
     appointmentId: base.appointmentId ?? '',
+    repeatDays: String(base.repeatDays ?? 0),
   });
   const [errors, setErrors] = useState<Errors>({});
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -208,6 +209,7 @@ export function TaskForm({ initial, defaults, onDone }: { initial?: Task; defaul
       status: initial?.status ?? 'open',
       createdBy: initial?.createdBy ?? me.id,
       completedAt: initial?.completedAt ?? null,
+      ...(Number(f.repeatDays) ? { repeatDays: Number(f.repeatDays) } : {}),
     };
     const who = data.people.find((p) => p.id === task.assigneeId)?.name;
     const assignedChanged = task.assigneeId && task.assigneeId !== initial?.assigneeId;
@@ -230,6 +232,14 @@ export function TaskForm({ initial, defaults, onDone }: { initial?: Task; defaul
           <input id="t-due" type="date" className="field" value={f.due} onChange={(e) => set('due', e.target.value)} />
         </Field>
       </div>
+      <Field label="Repeats" htmlFor="t-repeat" hint="When a repeating task is marked done, the next one is added automatically.">
+        <select id="t-repeat" className="field" value={f.repeatDays} onChange={(e) => set('repeatDays', e.target.value)}>
+          <option value="0">Does not repeat</option>
+          <option value="7">Every week</option>
+          <option value="14">Every 2 weeks</option>
+          <option value="28">Every 4 weeks</option>
+        </select>
+      </Field>
       <Field label="Assign to" htmlFor="t-who" hint="Leave unassigned to post it as an open request.">
         <select id="t-who" className="field" value={f.assigneeId} onChange={(e) => set('assigneeId', e.target.value)}>
           <option value="">Unassigned (open request)</option>

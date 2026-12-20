@@ -23,6 +23,8 @@ interface Store {
   notice: Notice | null;
   dismissNotice(): void;
   undo(): void;
+  /** Show a short message that isn't tied to a data change (e.g. "Copied"). */
+  notify(text: string): void;
 }
 
 export interface Notice { id: number; text: string; undoable: boolean }
@@ -87,6 +89,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     const me = data.people.find((p) => p.id === data.settings.perspectiveId) ?? data.people[0];
     return {
       data, me, saveError, upsert, remove, setSettings, resetDemo, markVisited, notice, dismissNotice, undo, replaceData,
+      notify: (text) => setNotice({ id: Date.now(), text, undoable: false }),
       personName: (id) => data.people.find((p) => p.id === id)?.name ?? 'Unassigned',
     };
   }, [data, saveError, upsert, remove, setSettings, resetDemo, markVisited, notice, dismissNotice, undo, replaceData]);

@@ -1,4 +1,5 @@
-import type { AppData } from '../types';
+import type { AppData, Task } from '../types';
+import { addDays, fromYmd, uid, ymd } from '../utils/date';
 
 export type Collection = 'people' | 'appointments' | 'transports' | 'tasks' | 'checklists' | 'templates' | 'reminders';
 export type Item<C extends Collection> = AppData[C][number];
@@ -27,4 +28,15 @@ export function removeRecord(d: AppData, c: Collection, id: string): AppData {
     next.transports = d.transports.map((t) => (t.driverId === id ? { ...t, driverId: null, mode: 'other', driverName: 'Driver needed', status: 'requested' } : t));
   }
   return next;
+}
+
+/**
+ * The next copy of a repeating task, due one interval after the last due date, skipping
+ * ahead past today if the task was finished late. Null if the task doesn't repeat.
+ */
+export function nextRepeat(task: Task, today: string): Task | null {
+  if (!task.repeatDays) return null;
+  let due = fromYmd(task.due);
+  do due = addDays(due, task.repeatDays); while (ymd(due) < today);
+  return { ...task, id: uid(), due: ymd(due), status: 'open', completedAt: null };
 }

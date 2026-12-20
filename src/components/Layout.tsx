@@ -1,7 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useOnline } from '../hooks/useOnline';
-import { CalendarDays, ClipboardCheck, CloudSnow, FileText, Home, Menu, WifiOff, Settings as Cog, Snowflake, Users, X, Compass } from 'lucide-react';
+import { QuickSearch, openSearch } from './QuickSearch';
+import { ShareFallback } from './ShareFallback';
+import { CalendarDays, ClipboardCheck, CloudSnow, FileText, Home, Menu, Search, WifiOff, Settings as Cog, Snowflake, Users, X, Compass } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { Avatar } from './ui';
 import { DemoGuide } from './DemoGuide';
@@ -90,6 +92,10 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex h-full flex-col gap-6">
+      <button onClick={() => { onNavigate?.(); openSearch(); }} className="-mb-3 flex items-center gap-2 rounded-md border border-line bg-card px-3 py-2 text-sm text-ink-faint transition-colors hover:border-ink-faint/50 hover:text-ink">
+        <Search size={15} aria-hidden /> Search
+        <kbd className="ml-auto rounded border border-line px-1.5 font-sans text-[0.7rem]" aria-hidden>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>
+      </button>
       <nav ref={navRef} aria-label="Main" className="relative flex flex-col gap-0.5">
         {pill && <span aria-hidden className="absolute inset-x-0 rounded-md bg-ink shadow-sm transition-[transform,height] duration-300 [transition-timing-function:var(--ease-out)]" style={{ top: 0, height: pill.height, transform: `translateY(${pill.top}px)`, transitionDuration: pill.animate ? undefined : '0s' }} />}
         {NAV.map(({ to, label, icon: Icon }) => (
@@ -173,7 +179,10 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* Mobile top bar */}
       <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-line bg-paper/90 px-4 py-3 backdrop-blur lg:hidden">
         <Logo />
-        <button className="btn-ghost px-2" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}><Menu size={22} /></button>
+        <span className="flex">
+          <button className="btn-ghost px-2" onClick={openSearch} aria-label="Search"><Search size={20} /></button>
+          <button className="btn-ghost px-2" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}><Menu size={22} /></button>
+        </span>
       </header>
       {menuOpen && (
         <div className="no-print fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
@@ -206,6 +215,8 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </main>
       <DemoGuide />
+      <QuickSearch pages={NAV} />
+      <ShareFallback />
       <Toast />
     </div>
   );

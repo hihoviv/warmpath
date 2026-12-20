@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { CloudSnow, Info, Printer } from 'lucide-react';
+import { CloudSnow, Info, Printer, Share2 } from 'lucide-react';
+import { shareMessage, shareText } from '../services/share';
 import type { Transport } from '../types';
 import { useStore } from '../store/AppStore';
 import { useWeather } from '../hooks/useWeather';
@@ -13,7 +14,7 @@ const DAYS = 7;
 
 /** A one-page, printable plan for the coming week: who drives, who to call, what's arranged. Logistics only. */
 export function StormPlan() {
-  const { data, personName } = useStore();
+  const { data, personName, notify } = useStore();
   const weather = useWeather();
   const s = data.settings;
   const now = new Date();
@@ -35,13 +36,38 @@ export function StormPlan() {
     const mode = TRANSPORT_MODES.find((m) => m.value === t.mode)?.label ?? t.mode;
     const who = transportLabel(t, personName) || mode;
     const phone = t.mode === 'caregiver' ? phoneOf(t.driverId) : undefined;
-    return `${who}${phone ? ` (${phone})` : ''} · pickup ${fmtTime(t.pickupTime, s)}${t.pickupAddress ? ` from ${t.pickupAddress}` : ''}${t.status === 'requested' ? ' · not confirmed yet' : ''}`;
+    return `${who}${phone ? `, ${phone}` : ''} · pickup ${fmtTime(t.pickupTime, s)}${t.pickupAddress ? ` from ${t.pickupAddress}` : ''}${t.status === 'requested' ? ' · not confirmed yet' : ''}`;
+  };
+
+  // Same content as the printed page, as plain text for a group chat.
+  const asText = () => {
+    const lines = [`Storm plan for ${patient?.name ?? 'the patient'}, ${fmtDate(now, s)} to ${fmtDate(until, s)}`, ''];
+    if (!appts.length) lines.push(`No appointments in the next ${DAYS} days.`);
+    for (const a of appts) {
+      const rides = data.transports.filter((t) => t.appointmentId === a.id && t.status !== 'cancelled');
+      const day = weather.forDate(ymd(a.start));
+      const note = day && travelNote(day);
+      if (a !== appts[0]) lines.push('');
+      lines.push(`${fmtDate(a.start, { ...s, dateFormat: 'long' })}, ${fmtTime(a.start, s)}: ${a.title}${a.clinic ? ` at ${a.clinic}` : ''}`);
+      if (day) lines.push(`  Weather: ${describe(day.code)}${note ? ' (snow or ice)' : ''}`);
+      lines.push(`  Ride: ${rideLine(rides.find((t) => t.kind === 'primary')) ?? 'NOT ARRANGED YET'}`);
+      lines.push(`  Backup: ${rideLine(rides.find((t) => t.kind === 'backup')) ?? (note ? 'NOT ARRANGED YET' : 'none')}`);
+      if (a.clinicPhone) lines.push(`  Clinic: ${a.clinicPhone}`);
+    }
+    const needed = tasks.filter((t) => !t.assigneeId);
+    if (needed.length) lines.push('', 'Still needs a volunteer:', ...needed.map((t) => `  - ${t.title} (by ${fmtDate(t.due + 'T12:00', s)})`));
+    return lines.join('\n');
+  };
+  const share = async () => {
+    const r = await shareText('Storm plan', asText());
+    if (shareMessage[r]) notify(shareMessage[r]);
   };
 
   return (
     <div>
       <div className="no-print">
         <PageHeader eyebrow="Winter planning" title="Storm plan">
+          <button className="btn-secondary" onClick={share}><Share2 size={16} /> Share as text</button>
           <button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print</button>
         </PageHeader>
         <p className="mb-5 flex items-start gap-2 rounded-md bg-mist px-4 py-3 text-sm text-ink-soft">

@@ -60,6 +60,7 @@ export interface Task {
   status: 'open' | 'done';
   createdBy: ID;
   completedAt: string | null;
+  repeatDays?: number; // 7, 14 or 28; optional so older saved data stays valid
 }
 
 export interface ChecklistItem {

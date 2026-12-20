@@ -164,3 +164,33 @@ With the built site's server stopped: all 9 pages opened from the saved copy, an
 ### Not verified
 
 Installing to a phone home screen, printing the storm plan on paper, and switching off real Wi-Fi (I stopped the server and simulated the browser's offline signal instead).
+
+## Session 6: December 20, 2026 (more functional)
+
+**AI assistance used:** Claude, asked to work out what would make the app more functional and then build it.
+
+I looked for the biggest gaps in daily use and picked three:
+
+| Gap | Fix |
+|---|---|
+| Nothing leaves the device (no sync), so family had to be told everything by hand | **Share as text**: the storm plan, and an **Ask** button on open help requests. Uses the phone's share sheet, or copies on desktop. If copying is blocked, the text appears selected so it can be copied by hand. |
+| Routine chores had to be re-entered every week | **Repeating tasks** (every 1, 2 or 4 weeks). Marking one done adds the next. If it was finished late, the next date skips ahead past today. Ticking it again doesn't make duplicates. 1 new test. |
+| Finding things meant clicking through pages | **Quick search** (Ctrl/⌘+K or /) across appointments, tasks, people, pages and quick actions, with keyboard navigation. |
+
+### Found while testing
+
+The in-app browser blocks clipboard access, which showed that copying can fail in real browsers too. Instead of only an error message, the text now opens selected and ready to copy. Also fixed double brackets around phone numbers in the shared text.
+
+### Verified in the browser
+
+- Searching "jordan" and "lab", then Enter, opened the right page.
+- A weekly task, marked done, created next week's copy with the right message.
+- The storm plan text is correct.
+- The copy fallback appears with the text selected.
+- Search opens from the phone header, and there's no sideways scrolling at 375 px.
+
+25 tests pass.
+
+### Not verified
+
+The share sheet on a real phone (my test browser is desktop).

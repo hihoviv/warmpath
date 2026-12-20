@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { removeRecord, upsertRecord } from './records';
+import { nextRepeat, removeRecord, upsertRecord } from './records';
 import { buildBlankData, buildDemoData, DEMO_APPT_ID } from '../data/demo';
 import { parseBackup } from '../services/storage';
 
@@ -36,5 +36,13 @@ describe('record helpers', () => {
     expect(blank.appointments).toEqual([]);
     expect(blank.templates.length).toBeGreaterThan(0);
     expect(() => parseBackup(JSON.stringify(blank))).not.toThrow();
+  });
+
+  it('repeating tasks: next copy is one interval later, skipping past today if finished late', () => {
+    const t = { ...buildDemoData().tasks[0], due: '2027-01-04', repeatDays: 7, status: 'done' as const, completedAt: 'x' };
+    expect(nextRepeat(t, '2027-01-04')).toMatchObject({ due: '2027-01-11', status: 'open', completedAt: null });
+    expect(nextRepeat(t, '2027-01-20')!.due).toBe('2027-01-25'); // finished two weeks late
+    expect(nextRepeat(t, '2027-01-04')!.id).not.toBe(t.id);
+    expect(nextRepeat({ ...t, repeatDays: undefined }, '2027-01-04')).toBeNull();
   });
 });
