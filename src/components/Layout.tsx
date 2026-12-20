@@ -142,7 +142,8 @@ export function Layout({ children }: { children: ReactNode }) {
     setMenuOpen(false);
     const apply = () => {
       const h1 = document.querySelector<HTMLElement>('main h1');
-      document.title = h1 ? `${h1.textContent} · WarmPath` : 'WarmPath';
+      // The home page heading is a greeting, so its tab shows just the app name.
+      document.title = h1 && pathname !== '/' ? `${h1.textContent} · WarmPath` : 'WarmPath';
       if (h1 && !firstLoad.current) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
       firstLoad.current = false;
       return !!h1;
