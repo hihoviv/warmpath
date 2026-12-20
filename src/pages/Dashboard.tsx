@@ -15,7 +15,8 @@ import { fmtDate, fmtTime, relDay, ymd } from '../utils/date';
 
 function greeting() {
   const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  // Midnight to 5 AM still counts as evening; "Good morning" at 1 AM feels wrong.
+  return h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
 }
 
 export function Dashboard() {
