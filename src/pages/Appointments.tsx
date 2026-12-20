@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
 import type { Appointment } from '../types';
 import { useStore } from '../store/AppStore';
 import { useEditor } from '../components/Editors';
 import { useWeather } from '../hooks/useWeather';
 import { Empty, PageHeader, Segmented } from '../components/ui';
-import { WeatherChip, WeatherIcon } from '../components/shared';
+import { WeatherChip, WeatherIcon, exportToCalendar } from '../components/shared';
 import { addDays, fmtDate, fmtTime, startOfDay, WEEKDAYS, ymd } from '../utils/date';
 
 type View = 'month' | 'week' | 'list';
 type Filter = 'upcoming' | 'past' | 'all';
 
 export function Appointments() {
-  const { data } = useStore();
+  const { data, personName } = useStore();
   const open = useEditor();
   const weather = useWeather();
   const [view, setView] = useState<View>(() => (window.innerWidth < 640 ? 'list' : 'month')); // month cells are too small on phones
@@ -64,9 +64,9 @@ export function Appointments() {
     const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
     const todayKey = ymd(new Date());
     return (
-      <div className="card overflow-hidden" role="grid" aria-label={title}>
-        <div className="grid grid-cols-7 border-b border-line bg-mist/60" role="row">
-          {WEEKDAYS.map((d) => <div key={d} role="columnheader" className="eyebrow px-2 py-2 text-center">{d}</div>)}
+      <div className="card overflow-hidden">
+        <div className="grid grid-cols-7 border-b border-line bg-mist/60" aria-hidden>
+          {WEEKDAYS.map((d) => <div key={d} className="eyebrow px-2 py-2 text-center">{d}</div>)}
         </div>
         <div className="grid grid-cols-7">
           {cells.map((d) => {
@@ -75,9 +75,10 @@ export function Appointments() {
             const inMonth = d.getMonth() === cursor.getMonth();
             const f = weather.forDate(key);
             return (
-              <div key={key} role="gridcell" aria-label={`${d.toDateString()}, ${appts.length} appointment${appts.length === 1 ? '' : 's'}`} className={`min-h-[5.5rem] border-b border-r border-line/70 p-1.5 sm:min-h-[7rem] ${inMonth ? '' : 'bg-mist/40 text-ink-faint'}`}>
+              <div key={key} className={`min-h-[5.5rem] border-b border-r border-line/70 p-1.5 sm:min-h-[7rem] ${inMonth ? '' : 'bg-mist/40 text-ink-faint'}`}>
                 <div className="mb-1 flex items-center justify-between">
-                  <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === todayKey ? 'bg-ink font-semibold text-paper' : ''}`}>{d.getDate()}</span>
+                  <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === todayKey ? 'bg-ink font-semibold text-paper' : ''}`} aria-hidden>{d.getDate()}</span>
+                  <span className="sr-only">{d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}{appts.length ? `, ${appts.length} appointment${appts.length === 1 ? '' : 's'}` : ''}</span>
                   {f && <WeatherIcon code={f.code} size={14} className="text-ink-faint" />}
                 </div>
                 <div className="space-y-1">
@@ -126,6 +127,14 @@ export function Appointments() {
   return (
     <div>
       <PageHeader eyebrow="Appointments" title="Calendar">
+        <button
+          className="btn-secondary"
+          disabled={!data.appointments.some((a) => a.status === 'scheduled')}
+          onClick={() => exportToCalendar(data, data.appointments.filter((a) => a.status === 'scheduled'), personName, 'warmpath-appointments.ics')}
+          title="Download upcoming appointments as an .ics file for Google, Apple or Outlook Calendar"
+        >
+          <Download size={16} /> Export to calendar
+        </button>
         <button className="btn-primary" onClick={() => open({ type: 'appointment' })}><CalendarPlus size={16} /> Add appointment</button>
       </PageHeader>
 

@@ -4,6 +4,7 @@ import type { Appointment, Task, TaskCategory, Transport, TransportMode } from '
 import { useStore } from '../store/AppStore';
 import { toLocalInput, uid, ymd } from '../utils/date';
 import { ConfirmDelete, Field } from './ui';
+import { isAvailableAt } from '../utils/availability';
 
 export const TASK_CATEGORIES: { value: TaskCategory; label: string }[] = [
   { value: 'transport', label: 'Transportation' },
@@ -238,6 +239,14 @@ export function TransportForm({ initial, defaults, onDone }: { initial?: Transpo
   const drivers = data.people.filter((p) => p.role === 'caregiver');
   const upcoming = data.appointments.filter((a) => a.status === 'scheduled' || a.id === base.appointmentId).sort((a, b) => a.start.localeCompare(b.start));
 
+  // Compare the pickup time with each caregiver's weekly availability.
+  const pickupIso = f.pickupTime && !isNaN(new Date(f.pickupTime).getTime()) ? new Date(f.pickupTime).toISOString() : '';
+  const chosen = drivers.find((d) => d.id === f.driverId);
+  const freeDrivers = drivers.filter((d) => d.canDrive && isAvailableAt(d, pickupIso));
+  const driverHint = !chosen || !pickupIso ? (freeDrivers.length ? `Available at that time: ${freeDrivers.map((d) => d.name.split(' ')[0]).join(', ')}` : undefined)
+    : isAvailableAt(chosen, pickupIso) ? `${chosen.name.split(' ')[0]} is usually available then.`
+    : `Outside ${chosen.name.split(' ')[0]}'s usual availability. Check with them first.`;
+
   function onAppointmentChange(id: string) {
     const a = data.appointments.find((x) => x.id === id);
     setF((x) => ({ ...x, appointmentId: id, pickupTime: a ? toLocalInput(new Date(new Date(a.start).getTime() - 60 * 60000).toISOString()) : x.pickupTime }));
@@ -296,10 +305,14 @@ export function TransportForm({ initial, defaults, onDone }: { initial?: Transpo
           </select>
         </Field>
         {f.mode === 'caregiver' ? (
-          <Field label="Driver" htmlFor="r-driver" error={errors.driverId}>
+          <Field label="Driver" htmlFor="r-driver" error={errors.driverId} hint={driverHint}>
             <select id="r-driver" className="field" value={f.driverId} onChange={(e) => set('driverId', e.target.value)}>
               <option value="">Choose a caregiver</option>
-              {drivers.map((d) => <option key={d.id} value={d.id}>{d.name}{d.canDrive ? '' : ' (not usually driving)'}</option>)}
+              {drivers.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}{isAvailableAt(d, pickupIso) ? ' · available then' : ''}{d.canDrive ? '' : ' (not usually driving)'}
+                </option>
+              ))}
             </select>
           </Field>
         ) : (

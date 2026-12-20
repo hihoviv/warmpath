@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { CalendarDays, ClipboardCheck, FileText, Home, Menu, Settings as Cog, Snowflake, Users, X, Compass } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { Avatar } from './ui';
 import { DemoGuide } from './DemoGuide';
+import { Toast } from './Toast';
 
 const NAV = [
   { to: '/', label: 'Today', icon: Home },
@@ -86,6 +87,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
 export function Layout({ children }: { children: ReactNode }) {
   const { data: { settings }, saveError } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
+  const firstLoad = useRef(true);
   const { pathname } = useLocation();
 
   // Apply accessibility preferences to the whole document.
@@ -96,7 +98,29 @@ export function Layout({ children }: { children: ReactNode }) {
     html.classList.toggle('rm', settings.reducedMotion);
   }, [settings.textScale, settings.highContrast, settings.reducedMotion]);
 
-  useEffect(() => { window.scrollTo(0, 0); setMenuOpen(false); }, [pathname]);
+  // On navigation: reset scroll, name the tab after the page, and move focus to the
+  // page heading so screen-reader and keyboard users land on the new content.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    setMenuOpen(false);
+    const apply = () => {
+      const h1 = document.querySelector<HTMLElement>('main h1');
+      document.title = h1 ? `${h1.textContent} · WarmPath` : 'WarmPath';
+      if (h1 && !firstLoad.current) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
+      firstLoad.current = false;
+      return !!h1;
+    };
+    // Chart pages load on demand, so their heading may appear a moment later.
+    const t = setTimeout(() => apply() || setTimeout(apply, 500), 50);
+    return () => clearTimeout(t);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   return (
     <div className="min-h-screen">
@@ -137,6 +161,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </main>
       <DemoGuide />
+      <Toast />
     </div>
   );
 }

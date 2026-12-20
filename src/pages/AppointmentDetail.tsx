@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Car, CheckCircle2, ClipboardList, Clock, FileText, ListPlus, MapPin, Pencil, RotateCcw, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, Car, CheckCircle2, ClipboardList, Clock, FileText, ListPlus, MapPin, Pencil, RotateCcw, ShieldCheck } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { useEditor } from '../components/Editors';
 import { useWeather } from '../hooks/useWeather';
 import { describe, snow, temp, travelNote, wind } from '../services/weather';
 import { Empty, Section } from '../components/ui';
-import { ChecklistCard, TaskRow, TransportLine, WeatherIcon } from '../components/shared';
+import { ChecklistCard, TaskRow, TransportLine, WeatherIcon, exportToCalendar } from '../components/shared';
 import { fmtDate, fmtTime, relDay, uid, ymd } from '../utils/date';
 
 export function AppointmentDetail() {
   const { id } = useParams();
-  const { data, upsert } = useStore();
+  const { data, upsert, personName } = useStore();
   const open = useEditor();
   const weather = useWeather();
   const [templateId, setTemplateId] = useState(data.templates[0]?.id ?? '');
@@ -61,6 +61,7 @@ export function AppointmentDetail() {
             >
               {completed ? <><RotateCcw size={15} /> Reopen</> : <><CheckCircle2 size={15} /> Mark completed</>}
             </button>
+            <button className="btn-secondary" onClick={() => exportToCalendar(data, [a], personName, `${a.title.replace(/[^\w-]+/g, '-').toLowerCase()}.ics`)}><CalendarPlus size={15} /> Add to calendar</button>
             <Link to={`/prep?appointment=${a.id}`} className="btn-primary"><FileText size={15} /> Prep sheet</Link>
           </div>
         </div>

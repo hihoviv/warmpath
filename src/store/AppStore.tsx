@@ -1,11 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppData, Person, Settings } from '../types';
 import { loadData, saveData } from '../services/storage';
 import { buildDemoData } from '../data/demo';
 import { uid } from '../utils/date';
+import { removeRecord, upsertRecord, type Collection, type Item } from './records';
 
-type Collection = 'people' | 'appointments' | 'transports' | 'tasks' | 'checklists' | 'templates' | 'reminders';
-type Item<C extends Collection> = AppData[C][number];
 
 interface Store {
   data: AppData;
@@ -17,14 +16,28 @@ interface Store {
   setSettings(patch: Partial<Settings>): void;
   resetDemo(): void;
   markVisited(step: string): void;
+  /** Replace everything (used by Restore backup). Input must already be validated. */
+  replaceData(d: AppData): void;
   personName(id: string | null): string;
+  /** Latest change, shown as a toast. `undoable` is true right after a delete. */
+  notice: Notice | null;
+  dismissNotice(): void;
+  undo(): void;
 }
+
+export interface Notice { id: number; text: string; undoable: boolean }
+
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + '.';
 
 const Ctx = createContext<Store | null>(null);
 
 export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(loadData);
   const [saveError, setSaveError] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  // shortcut: one level of undo, only for the most recent delete and only until the next change; upgrade to a history stack if users need more.
+  const snapshot = useRef<AppData | null>(null);
+  const announce = (text: string | undefined, undoable = false) => text && setNotice({ id: Date.now(), text: sentence(text), undoable });
 
   useEffect(() => setSaveError(!saveData(data)), [data]);
 
@@ -32,33 +45,31 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     text ? { ...d, activity: [{ id: uid(), at: new Date().toISOString(), actorId: d.settings.perspectiveId, text }, ...d.activity].slice(0, 200) } : d;
 
   const upsert = useCallback(<C extends Collection>(c: C, item: Item<C>, activity?: string) => {
-    setData((d) => {
-      const list = d[c] as Item<C>[];
-      const exists = list.some((x) => x.id === item.id);
-      const next = exists ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
-      return withLog({ ...d, [c]: next }, activity);
-    });
+    snapshot.current = null;
+    announce(activity);
+    setData((d) => withLog(upsertRecord(d, c, item), activity));
   }, []);
 
   const remove = useCallback((c: Collection, id: string, activity?: string) => {
+    announce(activity ?? 'deleted', true);
     setData((d) => {
-      const next: AppData = { ...d, [c]: (d[c] as { id: string }[]).filter((x) => x.id !== id) };
-      // Keep references consistent when an appointment or person disappears.
-      if (c === 'appointments') {
-        next.transports = d.transports.filter((t) => t.appointmentId !== id);
-        next.checklists = d.checklists.map((l) => (l.appointmentId === id ? { ...l, appointmentId: null } : l));
-        next.tasks = d.tasks.map((t) => (t.appointmentId === id ? { ...t, appointmentId: null } : t));
-        next.reminders = d.reminders.filter((r) => r.appointmentId !== id);
-      }
-      if (c === 'people') {
-        next.tasks = d.tasks.map((t) => (t.assigneeId === id ? { ...t, assigneeId: null } : t));
-        next.transports = d.transports.map((t) => (t.driverId === id ? { ...t, driverId: null, mode: 'other', driverName: 'Unassigned' } : t));
-      }
-      return withLog(next, activity);
+      snapshot.current = d;
+      return withLog(removeRecord(d, c, id), activity);
     });
   }, []);
 
   const setSettings = useCallback((patch: Partial<Settings>) => setData((d) => ({ ...d, settings: { ...d.settings, ...patch } })), []);
+
+  const undo = useCallback(() => {
+    const prev = snapshot.current;
+    if (!prev) return;
+    snapshot.current = null;
+    // Keep current preferences; only the deleted records come back.
+    setData((d) => ({ ...prev, settings: d.settings }));
+    setNotice({ id: Date.now(), text: 'Restored.', undoable: false });
+  }, []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
+  const replaceData = useCallback((d: AppData) => { snapshot.current = null; setData(d); setNotice({ id: Date.now(), text: 'Backup restored.', undoable: false }); }, []);
 
   const markVisited = useCallback((step: string) => setData((d) => ((d.guideVisited ?? []).includes(step) ? d : { ...d, guideVisited: [...(d.guideVisited ?? []), step] })), []);
 
@@ -67,10 +78,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(() => {
     const me = data.people.find((p) => p.id === data.settings.perspectiveId) ?? data.people[0];
     return {
-      data, me, saveError, upsert, remove, setSettings, resetDemo, markVisited,
+      data, me, saveError, upsert, remove, setSettings, resetDemo, markVisited, notice, dismissNotice, undo, replaceData,
       personName: (id) => data.people.find((p) => p.id === id)?.name ?? 'Unassigned',
     };
-  }, [data, saveError, upsert, remove, setSettings, resetDemo, markVisited]);
+  }, [data, saveError, upsert, remove, setSettings, resetDemo, markVisited, notice, dismissNotice, undo, replaceData]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

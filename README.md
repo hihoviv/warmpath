@@ -23,14 +23,15 @@ WarmPath puts it in one place and connects it to the weather forecast, so a fami
 | Area | What works |
 |---|---|
 | **Dashboard** | Date and local weather, next appointment (with ride, forecast and links), heads-up panel, today's prep checklist, outstanding tasks (All / Mine), rides, who's available today, upcoming appointments, recent activity, quick actions. Every widget reads live app data. |
-| **Appointments** | Month, week and list views; create, edit, delete; location, notes and questions; mark completed or reopen; filter upcoming/past/all; search across name, clinic, address, notes and questions. |
-| **Appointment page** | Weather for that day, primary and backup rides, attached checklist, related tasks, notes, questions, one-click backup-plan creation. |
+| **Appointments** | Month, week and list views; create, edit, delete; location, notes and questions; mark completed or reopen; filter upcoming/past/all; search across name, clinic, address, notes and questions; export upcoming appointments to Google, Apple or Outlook Calendar (.ics). |
+| **Appointment page** | Weather for that day, primary and backup rides, attached checklist, related tasks, notes, questions, one-click backup-plan creation, Add to calendar (rides included in the event). |
 | **Winter planning** | Live forecast from Open-Meteo (current conditions + 7 days), or a clearly labeled **demo forecast**. Appointments next to their day's forecast, snowfall chart, backup ride planning, user-defined transportation reminders, checklist progress, logistics due this week. Error state with retry and demo fallback. |
-| **Care team** | Caregiver profiles (add/edit/remove), weekly availability, shared week schedule, quick help requests (ride, groceries, meal, snow clearing), task filters, "I'll do it" claiming for caregivers, completion chart, activity timeline. |
+| **Care team** | Caregiver profiles (add/edit/remove), weekly availability (the ride form warns when a driver isn't usually free at the pickup time), shared week schedule, quick help requests (ride, groceries, meal, snow clearing), task filters, "I'll do it" claiming for caregivers, completion chart, activity timeline. |
 | **Checklists** | Reusable templates (create/edit/delete), checklists from a template or blank, attach to an appointment, add/remove/check items, progress bars. |
 | **Prep sheet** | Turns an appointment's notes, questions, rides, forecast, checklist and tasks into a printable sheet. Questions are grouped by topic. Copy as plain text or print. |
-| **Settings** | Text size (4 levels), high contrast, reduced motion, in-app reminder preferences, °F/°C, date and time format, preferred location (city search), dashboard widget toggles, demo reset. All saved. |
+| **Settings** | Text size (4 levels), high contrast, reduced motion, in-app reminder preferences, °F/°C, date and time format, preferred location (city search), dashboard widget toggles, backup download and restore (validated before anything is replaced), demo reset. All saved. |
 | **Perspectives** | Switch between the patient (Elena) and three caregivers (Jordan, Sam, Priya) to see each person's view. |
+| **Feedback and Undo** | Every change is confirmed in a small message that screen readers announce. Right after a delete, **Undo** brings everything back, including rides and reminders that were removed with it. |
 | **Demo walkthrough** | A floating guide with 7 steps. Each checkmark is based on real app data (for example, step 4 ticks only when a backup ride actually exists). |
 
 ## Run it locally
@@ -88,30 +89,34 @@ src/
     weather.ts          Open-Meteo calls, demo forecast, unit conversion, travel notes
     prepDoc.ts          Rule-based prep-sheet logic (+ tests)
     alerts.ts           Builds the dashboard "Heads up" items (+ tests)
-  store/AppStore.tsx    App-wide state: upsert/remove/settings, activity log
+    ics.ts              Calendar (.ics) export (+ tests)
+  store/AppStore.tsx    App-wide state, activity log, toasts and undo
+  store/records.ts      Pure create/update/delete rules, incl. cleanup (+ tests)
   hooks/useWeather.ts   Fetches and caches the forecast; loading/error states
   components/           Layout, demo guide, forms, dialogs, shared widgets
   pages/                One file per screen
   utils/date.ts         Date formatting that respects the user's settings
+  utils/availability.ts Is a caregiver free at a given time? (+ tests)
 ```
 
 ### Key decisions, in plain English
 
 - **React + TypeScript + Vite + Tailwind.** React builds the screens from reusable pieces. TypeScript catches mistakes before the app runs (for example, misspelling `appointmentId`). Vite starts the dev server instantly. Tailwind keeps styling consistent through shared design tokens.
 - **One store, one storage file.** All data lives in a single React context (`AppStore`). Pages never touch the browser's storage directly. They call `upsert` (create or update) and `remove`. Only `services/storage.ts` knows about `localStorage`, so moving to a real database later means changing one file instead of every page.
-- **Deletes keep data consistent.** Deleting an appointment also removes its rides and reminders and unlinks its tasks and checklists. Removing a caregiver unassigns their tasks. Nothing is left pointing at something that no longer exists.
+- **Deletes keep data consistent, and can be undone.** The rules live in `store/records.ts` as plain functions with tests. Before a delete, the store keeps a copy of the data so Undo can restore it. Deleting an appointment also removes its rides and reminders and unlinks its tasks and checklists. Removing a caregiver unassigns their tasks. Nothing is left pointing at something that no longer exists.
 - **The activity log is automatic.** Every change can pass a short description, and the store records it with whoever the current perspective is. That's what fills the timeline.
 - **Weather is logistics, not health.** `travelNote()` only says things like "Some snow forecast: allow extra travel time." There are no risk scores and no medical judgments.
 - **Live vs demo weather is explicit.** A setting chooses the source. Every weather display shows a "Live" or "Demo data" label. If Open-Meteo fails, you see the error, a retry button and a demo option. The app never quietly substitutes fake data.
 - **The prep sheet is rule-based, not AI.** Questions are sorted by matching keywords (for example "insurance" goes to *Insurance & paperwork*). Notes are split into sentences. Nothing is invented, and the page says so.
-- **Accessible by default.** Real `<button>`, `<label>` and `<dialog>` elements, so keyboard and screen-reader support come built in. There is a skip link, visible focus rings, `role="switch"` toggles and progress bars with labels. Text size changes the root font size, so the whole layout scales.
+- **Accessible by default.** Real `<button>`, `<label>` and `<dialog>` elements, so keyboard and screen-reader support come built in. There is a skip link, visible focus rings, `role="switch"` toggles and progress bars with labels. Text size changes the root font size, so the whole layout scales. All text colors were checked against WCAG AA contrast (at least 4.5:1). When you change pages, the tab title updates and focus moves to the new page's heading, so screen-reader users hear where they are.
+- **Backups are checked before use.** A restored file comes from outside the app, so `parseBackup()` checks its structure and refuses damaged files with a clear message instead of loading broken data.
 - **Hash routing and code splitting.** URLs look like `/#/care-team`, which works on any static host. The two pages with charts load on demand, which cut the first download from about 820 KB to about 370 KB.
 
 ## Testing
 
-- **Automated:** `npm test` runs 7 unit tests covering question categorization, note splitting, plain-text output and heads-up alert rules (including notification preferences and the backup-ride note). One of these tests caught a real bug: the demo data shared one settings object between resets.
+- **Automated:** `npm test` runs 17 unit tests covering question categorization, note splitting, heads-up alert rules, delete cleanup rules, caregiver availability, calendar export (escaping and line folding) and backup validation. GitHub runs them before every deploy. One of these tests caught a real bug: the demo data shared one settings object between resets.
 - **Type checking:** `npm run build` runs the TypeScript compiler with strict settings. It passes with no errors.
-- **Manual, in a browser:** the full 7-step demo, form validation, create/edit/delete, search, calendar views, persistence after reload, live weather, the weather error state (forced with an invalid location), city search, text size, high contrast, and a 375 px phone layout with no horizontal scrolling on any page.
+- **Manual, in a browser:** the full 7-step demo, form validation, create/edit/delete, search, calendar views, persistence after reload, live weather, the weather error state (forced with an invalid location), city search, text size, high contrast, delete with Undo, the driver-availability warning, calendar export content, rejection of a damaged backup file, page titles, and a 375 px phone layout with no horizontal scrolling on any page.
 
 There are no automated end-to-end or screen-reader tests yet.
 
@@ -122,7 +127,8 @@ There are no automated end-to-end or screen-reader tests yet.
 - **The forecast reaches 14 days ahead.** Later appointments show no weather.
 - **Keyword-based question sorting** can put an unusual question in the wrong group. It never changes the question's wording.
 - **Not for real health data.** The prototype has no encryption, accounts or compliance work. Use fictional information only.
-- Clearing browser data erases everything. There is no export yet.
+- Clearing browser data erases everything unless you downloaded a backup (Settings → Backup and restore).
+- Undo covers only the most recent delete, until the next change.
 
 ## Privacy
 

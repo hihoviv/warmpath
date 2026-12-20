@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Car, Check, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Plus, Snowflake, Sun, Trash2, X } from 'lucide-react';
-import type { Checklist, Task, Transport } from '../types';
+import type { AppData, Appointment, Checklist, Task, Transport } from '../types';
+import { downloadFile, toIcs } from '../services/ics';
 import { useStore } from '../store/AppStore';
 import { describe, isIcy, isSnowy, temp, type DayForecast } from '../services/weather';
 import { fmtDate, fmtTime, fromYmd, daysBetween, uid } from '../utils/date';
@@ -155,4 +156,18 @@ export function ChecklistCard({ list, compact, showAppointment }: { list: Checkl
 
 export function DeleteIcon({ onClick, label }: { onClick: () => void; label: string }) {
   return <button className="btn-ghost px-1.5 py-1" onClick={onClick} aria-label={label}><Trash2 size={15} /></button>;
+}
+
+/** Download appointments as an .ics file, with rides listed in each event's description. */
+export function exportToCalendar(data: AppData, appts: Appointment[], personName: (id: string | null) => string, fileName: string) {
+  const events = appts.map((appt) => {
+    const rides = data.transports.filter((t) => t.appointmentId === appt.id && t.status !== 'cancelled');
+    const lines = [
+      ...rides.map((r) => `${r.kind === 'backup' ? 'Backup ride' : 'Ride'}: ${transportLabel(r, personName)}, pickup ${new Date(r.pickupTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} (${r.status})`),
+      ...(appt.notes ? ['', appt.notes] : []),
+      '', 'Added from WarmPath',
+    ];
+    return { appt, description: lines.join('\n') };
+  });
+  downloadFile(fileName, toIcs(events), 'text/calendar');
 }

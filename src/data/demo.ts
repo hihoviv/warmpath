@@ -32,11 +32,19 @@ const weekdays = (start: string, end: string) => [1, 2, 3, 4, 5].map((day) => ({
 
 export function buildDemoData(): AppData {
   const day = (n: number) => ymd(addDays(new Date(), n));
+  // Jordan is always free on the infusion morning (the demo's dates move with today).
+  const infusionDay = addDays(new Date(), 3).getDay();
+  const jordanSlots = [
+    { day: infusionDay, start: '07:00', end: '12:00' },
+    { day: (infusionDay + 2) % 7, start: '07:00', end: '12:00' },
+    { day: 6, start: '09:00', end: '17:00' },
+    { day: 0, start: '10:00', end: '18:00' },
+  ].filter((s, i, all) => all.findIndex((x) => x.day === s.day) === i).sort((a, b) => a.day - b.day);
   return {
     version: 1,
     people: [
       { id: PATIENT_ID, name: 'Elena Marsh', role: 'patient', relation: 'Patient', phone: '(555) 010-2231', color: '#3E7C7B', canDrive: false, availability: [] },
-      { id: 'c-jordan', name: 'Jordan Marsh', role: 'caregiver', relation: 'Daughter', phone: '(555) 010-4417', color: '#5B7DB1', canDrive: true, availability: [{ day: 0, start: '10:00', end: '18:00' }, { day: 2, start: '07:00', end: '12:00' }, { day: 4, start: '07:00', end: '12:00' }, { day: 6, start: '09:00', end: '17:00' }] },
+      { id: 'c-jordan', name: 'Jordan Marsh', role: 'caregiver', relation: 'Daughter', phone: '(555) 010-4417', color: '#5B7DB1', canDrive: true, availability: jordanSlots },
       { id: 'c-sam', name: 'Sam Okafor', role: 'caregiver', relation: 'Neighbor', phone: '(555) 010-8802', color: '#B07A4F', canDrive: true, availability: weekdays('13:00', '19:00') },
       { id: 'c-priya', name: 'Priya Nair', role: 'caregiver', relation: 'Friend', phone: '(555) 010-3359', color: '#8A6BA8', canDrive: false, availability: [{ day: 1, start: '17:00', end: '20:00' }, { day: 3, start: '17:00', end: '20:00' }, { day: 6, start: '10:00', end: '14:00' }] },
     ],

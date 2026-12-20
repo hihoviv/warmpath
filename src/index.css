@@ -26,7 +26,7 @@
 :root {
   --ink: #16243a;
   --ink-soft: #46546a;
-  --ink-faint: #6b7789;
+  --ink-faint: #5f6a7c; /* ≥4.5:1 on every surface (WCAG AA) */
   --paper: #faf7f1;
   --card: #fffdf9;
   --mist: #f2eee6;
@@ -35,7 +35,7 @@
   --teal-deep: #2c5f5e;
   --teal-wash: #e3efed;
   --frost: #e6eef4;
-  --amber: #9a6420;
+  --amber: #865519;
   --amber-wash: #f7ecd9;
   --danger: #a33a32;
   color-scheme: light;
@@ -69,6 +69,8 @@ body {
 h1, h2, h3, .display { font-family: var(--font-display); font-optical-sizing: auto; letter-spacing: -0.01em; }
 
 :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
+/* Headings get programmatic focus on navigation; no ring needed there. */
+[tabindex="-1"]:focus { outline: none; }
 
 /* Shared component classes (Tailwind v4 utilities so they compose with variants) */
 @utility card { @apply bg-card border border-line rounded-lg; box-shadow: 0 1px 2px rgb(22 36 58 / 0.04); }
@@ -97,5 +99,5 @@ html.rm *, html.rm *::before, html.rm *::after { animation: none !important; tra
   body { background: white !important; }
   .no-print { display: none !important; }
   .print-area { box-shadow: none !important; border: none !important; padding: 0 !important; }
-  main { padding: 0 !important; }
+  main { padding: 0 !important; margin: 0 !important; }
 }

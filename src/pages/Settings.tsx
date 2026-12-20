@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react';
-import { MapPin, Search } from 'lucide-react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Download, MapPin, Search, Upload } from 'lucide-react';
 import type { Settings, WidgetKey } from '../types';
 import { useStore } from '../store/AppStore';
 import { searchPlaces, type Place } from '../services/weather';
+import { parseBackup } from '../services/storage';
+import { downloadFile } from '../services/ics';
 import { ConfirmDelete, PageHeader, Section, Segmented, Toggle } from '../components/ui';
 import { fmtDate, fmtTime } from '../utils/date';
 
@@ -82,6 +84,8 @@ export function SettingsPage() {
           </div>
         </Section>
 
+        <Backup />
+
         <Section title="Demo and data">
           <div className="divide-y divide-line/70">
             <Toggle id="guide" label="Show demo walkthrough" description="A step-by-step guide through the winter scenario." checked={s.showGuide} onChange={(v) => setSettings({ showGuide: v })} />
@@ -134,6 +138,40 @@ function LocationSetting() {
         </ul>
       )}
       <p className="mt-3 text-xs text-ink-faint">Used only to request the forecast from Open-Meteo. City search sends just the text you type.</p>
+    </Section>
+  );
+}
+
+function Backup() {
+  const { data, replaceData } = useStore();
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState('');
+
+  async function restore(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // allow choosing the same file again
+    if (!file) return;
+    if (file.size > 5_000_000) return setError('That file is too large to be a WarmPath backup.');
+    try {
+      replaceData(parseBackup(await file.text()));
+      setError('');
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  return (
+    <Section title="Backup and restore">
+      <p className="mb-4 text-sm text-ink-soft">Your information lives only in this browser. Download a backup file to keep a copy or move it to another device.</p>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-secondary" onClick={() => downloadFile(`warmpath-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json')}>
+          <Download size={15} /> Download backup
+        </button>
+        <button className="btn-secondary" onClick={() => input.current?.click()}><Upload size={15} /> Restore from file</button>
+        <input ref={input} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-hidden onChange={restore} />
+      </div>
+      {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error} Nothing was changed.</p>}
+      <p className="mt-3 text-xs text-ink-faint">Restoring replaces everything currently in WarmPath on this device.</p>
     </Section>
   );
 }

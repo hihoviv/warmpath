@@ -59,3 +59,38 @@ See the README's "Known limitations" section. The main ones: one device only (pe
 - Export/import data as a file.
 - Real accounts and sync with a backend (the storage file is the place to start).
 - Add-to-calendar (.ics) export for appointments.
+
+## Session 2: December 20, 2026 (overall improvements)
+
+**AI assistance used:** Claude, asked to review the app and make general improvements. It chose the changes below, tested them in a browser and redeployed.
+
+### Added or improved
+
+| Change | Why |
+|---|---|
+| Text colors darkened to pass WCAG AA (4.5:1). The old light-gray text measured 3.9–4.5:1, and the amber chips about 4.3:1. | Readability for older users; accessibility. |
+| The tab title follows the page; focus moves to the page heading after navigation; Escape closes the phone menu; the calendar no longer claims to be an interactive grid it can't be navigated like. | Screen-reader and keyboard users. |
+| Print styles drop the sidebar margin. | The prep sheet printed shifted right. |
+| Confirmation messages for every change, with **Undo** after deletes. | Protects against accidental data loss; gives feedback that screen readers announce. |
+| The ride form checks caregiver availability ("Outside Sam's usual availability"). | Real coordination help, not just record keeping. |
+| Demo: Jordan is always available on the infusion morning. Sam is afternoons only, which is why a volunteer backup makes sense. | The demo dates move with today, so the story has to stay consistent. |
+| Add to calendar / Export to calendar (.ics). | Families already live in Google, Apple or Outlook calendars. |
+| Backup download and restore in Settings, with file validation. | Removes the "clearing browser data loses everything" limitation. |
+| Create/update/delete rules moved to `store/records.ts` and unit-tested. | The cleanup rules are now provably correct, and easier to explain. |
+
+Tests went from 7 to 17.
+
+### Verified in the browser
+
+Contrast values (calculated), page titles on all 8 pages, the availability hint for Jordan and the warning for Sam, deleting the demo appointment and fully restoring it with Undo (ride, reminders and checklist link came back), calendar file contents, a damaged backup being rejected with no data changed, toast placement, and no sideways scrolling at 375 px.
+
+### Not verified
+
+- Restoring a *valid* backup through the file picker. The parser is unit-tested and the file-reading path was exercised by the damaged-file test, but a successful restore wasn't clicked through.
+- Importing the .ics file into an actual calendar app.
+
+### What I need to review
+
+- [ ] `store/records.ts` and its tests (how cleanup works).
+- [ ] How Undo works in `store/AppStore.tsx` (the `snapshot` ref) and its limit.
+- [ ] Try "Add to calendar" with my own calendar app.
