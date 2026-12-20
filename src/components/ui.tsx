@@ -104,13 +104,13 @@ export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; tit
 }
 
 /** Two-step delete: first click asks, second confirms. Avoids accidental data loss. */
-export function ConfirmDelete({ onConfirm, label = 'Delete' }: { onConfirm: () => void; label?: string }) {
+export function ConfirmDelete({ onConfirm, label = 'Delete', confirmLabel = 'Yes, delete' }: { onConfirm: () => void; label?: string; confirmLabel?: string }) {
   const [asking, setAsking] = useState(false);
   if (!asking) return <button type="button" className="btn-danger" onClick={() => setAsking(true)}>{label}</button>;
   return (
-    <span className="inline-flex items-center gap-1" role="group" aria-label="Confirm deletion">
+    <span className="inline-flex items-center gap-1" role="group" aria-label="Confirm">
       <span className="text-sm text-ink-soft">Are you sure?</span>
-      <button type="button" className="btn-danger font-semibold" onClick={onConfirm} autoFocus>Yes, delete</button>
+      <button type="button" className="btn-danger font-semibold" onClick={onConfirm} autoFocus>{confirmLabel}</button>
       <button type="button" className="btn-ghost" onClick={() => setAsking(false)}>Cancel</button>
     </span>
   );

@@ -6,7 +6,7 @@ import { AppointmentForm, TaskForm, TransportForm } from './forms';
 // One place that owns the create/edit dialogs, so any page (or the dashboard's quick
 // actions) can open them with a single call.
 type Editor =
-  | { type: 'appointment'; initial?: Appointment }
+  | { type: 'appointment'; initial?: Appointment; defaultStart?: string }
   | { type: 'task'; initial?: Task; defaults?: Partial<Task> }
   | { type: 'transport'; initial?: Transport; defaults?: Partial<Transport> };
 
@@ -24,7 +24,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={setEditor}>
       {children}
       <Modal open={!!editor} onClose={close} title={title}>
-        {editor?.type === 'appointment' && <AppointmentForm key={editor.initial?.id ?? 'new'} initial={editor.initial} onDone={close} />}
+        {editor?.type === 'appointment' && <AppointmentForm key={editor.initial?.id ?? 'new'} initial={editor.initial} defaultStart={editor.defaultStart} onDone={close} />}
         {editor?.type === 'task' && <TaskForm key={editor.initial?.id ?? 'new'} initial={editor.initial} defaults={editor.defaults} onDone={close} />}
         {editor?.type === 'transport' && <TransportForm key={editor.initial?.id ?? 'new'} initial={editor.initial} defaults={editor.defaults} onDone={close} />}
       </Modal>

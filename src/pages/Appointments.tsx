@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, Download, Plus, Search } from 'lucide-react';
 import type { Appointment } from '../types';
 import { useStore } from '../store/AppStore';
 import { useEditor } from '../components/Editors';
 import { useWeather } from '../hooks/useWeather';
 import { Empty, PageHeader, Segmented } from '../components/ui';
-import { WeatherChip, WeatherIcon, exportToCalendar } from '../components/shared';
+import { ReadinessChip, WeatherChip, WeatherIcon, exportToCalendar } from '../components/shared';
+import { readiness } from '../services/readiness';
 import { addDays, fmtDate, fmtTime, startOfDay, WEEKDAYS, ymd } from '../utils/date';
 
 type View = 'month' | 'week' | 'list';
@@ -48,6 +49,18 @@ export function Appointments() {
     ? cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
     : `${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${addDays(weekStart, 6).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
 
+  // Opens the form at 10:00 on the chosen day.
+  const addOn = (d: Date) => { const x = new Date(d); x.setHours(10, 0, 0, 0); open({ type: 'appointment', defaultStart: x.toISOString() }); };
+  const AddButton = ({ d }: { d: Date }) => (
+    <button
+      onClick={() => addOn(d)}
+      className="ml-auto mr-1 rounded p-0.5 text-ink-faint opacity-0 transition-opacity hover:bg-mist hover:text-ink focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+      aria-label={`Add appointment on ${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}`}
+    >
+      <Plus size={14} aria-hidden />
+    </button>
+  );
+
   const Pill = ({ a }: { a: Appointment }) => (
     <Link
       to={`/appointments/${a.id}`}
@@ -75,10 +88,11 @@ export function Appointments() {
             const inMonth = d.getMonth() === cursor.getMonth();
             const f = weather.forDate(key);
             return (
-              <div key={key} className={`min-h-[5.5rem] border-b border-r border-line/70 p-1.5 sm:min-h-[7rem] ${inMonth ? '' : 'bg-mist/40 text-ink-faint'}`}>
+              <div key={key} className={`group min-h-[5.5rem] border-b border-r border-line/70 p-1.5 sm:min-h-[7rem] ${inMonth ? '' : 'bg-mist/40 text-ink-faint'}`}>
                 <div className="mb-1 flex items-center justify-between">
                   <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${key === todayKey ? 'bg-ink font-semibold text-paper' : ''}`} aria-hidden>{d.getDate()}</span>
                   <span className="sr-only">{d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}{appts.length ? `, ${appts.length} appointment${appts.length === 1 ? '' : 's'}` : ''}</span>
+                  <AddButton d={d} />
                   {f && <WeatherIcon code={f.code} size={14} className="text-ink-faint" />}
                 </div>
                 <div className="space-y-1">
@@ -103,9 +117,10 @@ export function Appointments() {
           const f = weather.forDate(key);
           const isToday = key === ymd(new Date());
           return (
-            <div key={key} className={`card min-h-[9rem] p-3 ${isToday ? 'ring-2 ring-teal/40' : ''}`}>
+            <div key={key} className={`group card min-h-[9rem] p-3 ${isToday ? 'ring-2 ring-teal/40' : ''}`}>
               <div className="mb-2 flex items-baseline justify-between">
                 <p className="text-sm"><span className="eyebrow">{WEEKDAYS[d.getDay()]}</span> <span className="display text-lg">{d.getDate()}</span></p>
+                <AddButton d={d} />
                 {f && <WeatherIcon code={f.code} size={15} className="text-ink-faint" />}
               </div>
               <div className="space-y-1.5">
@@ -179,6 +194,7 @@ export function Appointments() {
                 <p className="truncate text-sm text-ink-soft">{a.clinic ? `${a.clinic} · ` : ''}{a.location}</p>
               </div>
               <WeatherChip day={weather.forDate(ymd(a.start))} />
+              {a.status === 'scheduled' && <ReadinessChip items={readiness(data, a, weather.forDate(ymd(a.start)))} />}
             </Link>
           ))}
         </div>

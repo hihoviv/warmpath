@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarPlus, Car, CheckCircle2, ClipboardList, Clock, FileText, ListPlus, MapPin, Pencil, RotateCcw, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, Car, MessageSquare, Phone, CheckCircle2, ClipboardList, Clock, FileText, ListPlus, MapPin, Pencil, RotateCcw, ShieldCheck } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { useEditor } from '../components/Editors';
 import { useWeather } from '../hooks/useWeather';
 import { describe, snow, temp, travelNote, wind } from '../services/weather';
 import { Empty, Section } from '../components/ui';
-import { ChecklistCard, TaskRow, TransportLine, WeatherIcon, exportToCalendar } from '../components/shared';
-import { fmtDate, fmtTime, relDay, uid, ymd } from '../utils/date';
+import { ChecklistCard, ReadinessList, TaskRow, TransportLine, WeatherIcon, exportToCalendar } from '../components/shared';
+import { readiness } from '../services/readiness';
+import { fmtDate, fmtTime, relDay, smsHref, telHref, uid, ymd } from '../utils/date';
 
 export function AppointmentDetail() {
   const { id } = useParams();
@@ -51,6 +52,7 @@ export function AppointmentDetail() {
             <div className="mt-5 flex flex-col gap-2 text-sm sm:flex-row sm:gap-6">
               <span className="flex items-center gap-2"><Clock size={16} className="text-teal" aria-hidden />{fmtDate(a.start, s)} · {fmtTime(a.start, s)}–{fmtTime(end, s)}</span>
               <span className="flex items-center gap-2"><MapPin size={16} className="text-teal" aria-hidden />{a.location}</span>
+              {a.clinicPhone && <a href={telHref(a.clinicPhone)} className="flex items-center gap-2 whitespace-nowrap hover:underline"><Phone size={16} className="text-teal" aria-hidden />{a.clinicPhone}<span className="sr-only">, call the clinic</span></a>}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -65,6 +67,7 @@ export function AppointmentDetail() {
             <Link to={`/prep?appointment=${a.id}`} className="btn-primary"><FileText size={15} /> Prep sheet</Link>
           </div>
         </div>
+        {!completed && <div className="relative mt-6 border-t border-line pt-4"><ReadinessList items={readiness(data, a, day)} /></div>}
       </header>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
@@ -96,6 +99,16 @@ export function AppointmentDetail() {
           action={<button className="btn-ghost px-2 text-sm" onClick={() => open({ type: 'transport', defaults: { appointmentId: a.id, kind: rides.some((r) => r.kind === 'primary') ? 'backup' : 'primary' } })}>Add ride</button>}
         >
           {rides.length ? <div className="divide-y divide-line/70">{rides.map((t) => <TransportLine key={t.id} t={t} />)}</div> : <Empty icon={<Car size={18} />} title="No ride planned yet" />}
+          {!completed && rides.some((t) => t.status !== 'cancelled' && data.people.find((p) => p.id === t.driverId)?.phone) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {rides.filter((t) => t.status !== 'cancelled').map((t) => {
+                const driver = data.people.find((p) => p.id === t.driverId);
+                if (!driver?.phone) return null;
+                const msg = `Hi ${driver.name.split(' ')[0]}, a reminder about the ${t.kind === 'backup' ? 'backup ' : ''}ride to ${a.title} on ${fmtDate(a.start, s)}: pickup at ${fmtTime(t.pickupTime, s)} from ${t.pickupAddress}. Thank you!`;
+                return <a key={t.id} href={smsHref(driver.phone, msg)} className="btn-secondary py-1.5 text-sm"><MessageSquare size={15} /> Text {driver.name.split(' ')[0]} a reminder</a>;
+              })}
+            </div>
+          )}
           {!completed && !hasBackup && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed border-teal/50 bg-teal-wash/40 px-4 py-3">
               <p className="flex items-center gap-2 text-sm"><ShieldCheck size={16} className="text-teal" aria-hidden />No backup plan yet{note ? ', and the forecast shows winter weather' : ''}.</p>

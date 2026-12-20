@@ -23,13 +23,13 @@ WarmPath puts it in one place and connects it to the weather forecast, so a fami
 | Area | What works |
 |---|---|
 | **Dashboard** | Date and local weather, next appointment (with ride, forecast and links), heads-up panel, today's prep checklist, outstanding tasks (All / Mine), rides, who's available today, upcoming appointments, recent activity, quick actions. Every widget reads live app data. |
-| **Appointments** | Month, week and list views; create, edit, delete; location, notes and questions; mark completed or reopen; filter upcoming/past/all; search across name, clinic, address, notes and questions; export upcoming appointments to Google, Apple or Outlook Calendar (.ics). |
-| **Appointment page** | Weather for that day, primary and backup rides, attached checklist, related tasks, notes, questions, one-click backup-plan creation, Add to calendar (rides included in the event). |
+| **Appointments** | Month, week and list views; click any day to add an appointment on it; repeating appointments for treatment cycles (every 1–4 weeks, up to 12 visits); create, edit, delete; location, notes and questions; mark completed or reopen; filter upcoming/past/all; search across name, clinic, address, notes and questions; export upcoming appointments to Google, Apple or Outlook Calendar (.ics). |
+| **Appointment page** | A readiness list (ride confirmed, backup ride when winter weather is forecast, checklist done, questions written), clinic phone you can tap to call, one-tap pre-written text reminder to the driver, weather for that day, primary and backup rides, attached checklist, related tasks, notes, questions, one-click backup-plan creation, Add to calendar (rides included in the event). |
 | **Winter planning** | Live forecast from Open-Meteo (current conditions + 7 days), or a clearly labeled **demo forecast**. Appointments next to their day's forecast, snowfall chart, backup ride planning, user-defined transportation reminders, checklist progress, logistics due this week. Error state with retry and demo fallback. |
-| **Care team** | Caregiver profiles (add/edit/remove), weekly availability (the ride form warns when a driver isn't usually free at the pickup time), shared week schedule, quick help requests (ride, groceries, meal, snow clearing), task filters, "I'll do it" claiming for caregivers, completion chart, activity timeline. |
+| **Care team** | Caregiver profiles (add/edit/remove) with Call and Text links, a menu badge counting open help requests, weekly availability (the ride form warns when a driver isn't usually free at the pickup time), shared week schedule, quick help requests (ride, groceries, meal, snow clearing), task filters, "I'll do it" claiming for caregivers, completion chart, activity timeline. |
 | **Checklists** | Reusable templates (create/edit/delete), checklists from a template or blank, attach to an appointment, add/remove/check items, progress bars. |
 | **Prep sheet** | Turns an appointment's notes, questions, rides, forecast, checklist and tasks into a printable sheet. Questions are grouped by topic. Copy as plain text or print. |
-| **Settings** | Text size (4 levels), high contrast, reduced motion, in-app reminder preferences, °F/°C, date and time format, preferred location (city search), dashboard widget toggles, backup download and restore (validated before anything is replaced), demo reset. All saved. |
+| **Settings** | Patient profile, text size (4 levels), high contrast, reduced motion, in-app reminder preferences, °F/°C, date and time format, preferred location (city search), dashboard widget toggles, backup download and restore (validated before anything is replaced), demo reset, and a blank workspace for use beyond the demo. All saved. |
 | **Perspectives** | Switch between the patient (Elena) and three caregivers (Jordan, Sam, Priya) to see each person's view. |
 | **Feedback and Undo** | Every change is confirmed in a small message that screen readers announce. Right after a delete, **Undo** brings everything back, including rides and reminders that were removed with it. |
 | **Demo walkthrough** | A floating guide with 7 steps. Each checkmark is based on real app data (for example, step 4 ticks only when a backup ride actually exists). |
@@ -90,6 +90,7 @@ src/
     prepDoc.ts          Rule-based prep-sheet logic (+ tests)
     alerts.ts           Builds the dashboard "Heads up" items (+ tests)
     ics.ts              Calendar (.ics) export (+ tests)
+    readiness.ts        Is everything arranged for an appointment? (+ tests)
   store/AppStore.tsx    App-wide state, activity log, toasts and undo
   store/records.ts      Pure create/update/delete rules, incl. cleanup (+ tests)
   hooks/useWeather.ts   Fetches and caches the forecast; loading/error states
@@ -109,14 +110,16 @@ src/
 - **Live vs demo weather is explicit.** A setting chooses the source. Every weather display shows a "Live" or "Demo data" label. If Open-Meteo fails, you see the error, a retry button and a demo option. The app never quietly substitutes fake data.
 - **The prep sheet is rule-based, not AI.** Questions are sorted by matching keywords (for example "insurance" goes to *Insurance & paperwork*). Notes are split into sentences. Nothing is invented, and the page says so.
 - **Accessible by default.** Real `<button>`, `<label>` and `<dialog>` elements, so keyboard and screen-reader support come built in. There is a skip link, visible focus rings, `role="switch"` toggles and progress bars with labels. Text size changes the root font size, so the whole layout scales. All text colors were checked against WCAG AA contrast (at least 4.5:1). When you change pages, the tab title updates and focus moves to the new page's heading, so screen-reader users hear where they are.
+- **Call and text use the phone's own apps.** The links are standard `tel:` and `sms:` links. WarmPath writes the reminder text, but the phone's messaging app sends it, and only when the user presses Send. WarmPath itself sends nothing.
+- **Readiness is logistics, not health.** It only checks arrangements (rides, checklist, questions), and asks for a backup ride only when the forecast shows winter weather.
 - **Backups are checked before use.** A restored file comes from outside the app, so `parseBackup()` checks its structure and refuses damaged files with a clear message instead of loading broken data.
 - **Hash routing and code splitting.** URLs look like `/#/care-team`, which works on any static host. The two pages with charts load on demand, which cut the first download from about 820 KB to about 370 KB.
 
 ## Testing
 
-- **Automated:** `npm test` runs 17 unit tests covering question categorization, note splitting, heads-up alert rules, delete cleanup rules, caregiver availability, calendar export (escaping and line folding) and backup validation. GitHub runs them before every deploy. One of these tests caught a real bug: the demo data shared one settings object between resets.
+- **Automated:** `npm test` runs 21 unit tests covering readiness rules, repeating-appointment dates (including across daylight saving), blank workspaces, question categorization, note splitting, heads-up alert rules, delete cleanup rules, caregiver availability, calendar export (escaping and line folding) and backup validation. GitHub runs them before every deploy. One of these tests caught a real bug: the demo data shared one settings object between resets.
 - **Type checking:** `npm run build` runs the TypeScript compiler with strict settings. It passes with no errors.
-- **Manual, in a browser:** the full 7-step demo, form validation, create/edit/delete, search, calendar views, persistence after reload, live weather, the weather error state (forced with an invalid location), city search, text size, high contrast, delete with Undo, the driver-availability warning, calendar export content, rejection of a damaged backup file, page titles, and a 375 px phone layout with no horizontal scrolling on any page.
+- **Manual, in a browser:** the full 7-step demo, form validation, create/edit/delete, search, calendar views, persistence after reload, live weather, the weather error state (forced with an invalid location), city search, text size, high contrast, delete with Undo, the driver-availability warning, adding a repeating appointment by clicking a calendar day, the readiness list, call/text link contents, editing the patient profile, blank workspace and reset back to the demo, calendar export content, rejection of a damaged backup file, page titles, and a 375 px phone layout with no horizontal scrolling on any page.
 
 There are no automated end-to-end or screen-reader tests yet.
 

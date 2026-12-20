@@ -35,7 +35,7 @@ export function Prep() {
   const end = new Date(new Date(a.start).getTime() + a.durationMin * 60000);
 
   const sections: PrepSection[] = [
-    { heading: 'Appointment', lines: [`${fmtDate(a.start, { ...s, dateFormat: 'long' })}, ${fmtTime(a.start, s)} to ${fmtTime(end, s)}`, ...(a.clinic ? [a.clinic] : []), a.location] },
+    { heading: 'Appointment', lines: [`${fmtDate(a.start, { ...s, dateFormat: 'long' })}, ${fmtTime(a.start, s)} to ${fmtTime(end, s)}`, ...(a.clinic ? [a.clinic] : []), a.location, ...(a.clinicPhone ? [`Clinic phone: ${a.clinicPhone}`] : [])] },
     {
       heading: 'Getting there',
       lines: rides.length

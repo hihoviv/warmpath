@@ -6,7 +6,8 @@ import { useStore } from '../store/AppStore';
 import { useEditor } from '../components/Editors';
 import { Avatar, ConfirmDelete, Empty, Field, Modal, PageHeader, Section, Segmented } from '../components/ui';
 import { TaskRow } from '../components/shared';
-import { addDays, fmtTime, relDay, uid, WEEKDAYS, ymd } from '../utils/date';
+import { PHONE_RE } from '../components/forms';
+import { addDays, fmtTime, relDay, smsHref, telHref, uid, WEEKDAYS, ymd } from '../utils/date';
 
 const COLORS = ['#5B7DB1', '#B07A4F', '#8A6BA8', '#4F8A6B', '#A8566B', '#6B7F8A'];
 
@@ -84,6 +85,12 @@ export function CareTeam() {
                         <p className="font-medium">{c.name}{c.id === me.id && <span className="ml-1.5 text-xs text-ink-faint">(you)</span>}</p>
                         <p className="text-sm text-ink-soft">{c.relation}{c.canDrive ? ' · Can drive' : ''}</p>
                         <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-soft"><Phone size={13} aria-hidden /> {c.phone || 'No phone added'}</p>
+                        {c.phone && c.id !== me.id && (
+                          <p className="mt-1.5 flex gap-3 text-sm">
+                            <a className="font-medium text-teal-deep hover:underline" href={telHref(c.phone)} aria-label={`Call ${c.name}`}>Call</a>
+                            <a className="font-medium text-teal-deep hover:underline" href={smsHref(c.phone, `Hi ${c.name.split(' ')[0]}, `)} aria-label={`Text ${c.name}`}>Text</a>
+                          </p>
+                        )}
                       </div>
                       <button className="btn-ghost px-2 py-1 text-sm" onClick={() => setEditing(c)} aria-label={`Edit ${c.name}`}>Edit</button>
                     </div>
@@ -212,7 +219,7 @@ function CaregiverForm({ initial, onDone }: { initial?: Person; onDone: () => vo
     const er: Record<string, string> = {};
     if (!name.trim()) er.name = 'Enter a name.';
     if (!relation.trim()) er.relation = 'For example: Daughter, Neighbor, Friend.';
-    if (phone && !/^[\d\s()+.-]{7,20}$/.test(phone)) er.phone = 'Use digits, spaces and ( ) + - only.';
+    if (phone && !PHONE_RE.test(phone)) er.phone = 'Use digits, spaces and ( ) + - only.';
     if (slots.some((sl) => sl.start >= sl.end)) er.slots = 'Each time slot must end after it starts.';
     setErrors(er);
     if (Object.keys(er).length) return;

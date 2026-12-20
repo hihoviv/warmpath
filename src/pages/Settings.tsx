@@ -4,8 +4,10 @@ import type { Settings, WidgetKey } from '../types';
 import { useStore } from '../store/AppStore';
 import { searchPlaces, type Place } from '../services/weather';
 import { parseBackup } from '../services/storage';
+import { buildBlankData } from '../data/demo';
+import { PHONE_RE } from '../components/forms';
 import { downloadFile } from '../services/ics';
-import { ConfirmDelete, PageHeader, Section, Segmented, Toggle } from '../components/ui';
+import { ConfirmDelete, Field, PageHeader, Section, Segmented, Toggle } from '../components/ui';
 import { fmtDate, fmtTime } from '../utils/date';
 
 const WIDGETS: { key: WidgetKey; label: string }[] = [
@@ -20,7 +22,7 @@ const WIDGETS: { key: WidgetKey; label: string }[] = [
 ];
 
 export function SettingsPage() {
-  const { data, setSettings, resetDemo } = useStore();
+  const { data, setSettings, resetDemo, replaceData } = useStore();
   const s = data.settings;
   const sample = new Date();
 
@@ -29,6 +31,9 @@ export function SettingsPage() {
       <PageHeader eyebrow="Settings" title="Make WarmPath yours" />
       <p className="-mt-4 mb-6 text-sm text-ink-soft">Preferences are saved on this device and apply right away.</p>
       <div className="grid gap-5 lg:grid-cols-2">
+        {/* key re-creates the form when the profile changes elsewhere (reset, restore) */}
+        <ProfileSetting key={JSON.stringify(data.people.find((p) => p.role === 'patient'))} />
+
         <Section title="Reading and display">
           <div className="pb-3">
             <p className="label">Text size</p>
@@ -92,7 +97,11 @@ export function SettingsPage() {
           </div>
           <div className="mt-4 rounded-md bg-mist p-4 text-sm text-ink-soft">
             <p>All information is stored only in this browser (localStorage). Everything in the demo is fictional. Please don't enter real medical or personal information in this prototype.</p>
-            <div className="mt-3"><ConfirmDelete label="Reset to demo data" onConfirm={resetDemo} /></div>
+            <div className="mt-3 flex flex-col items-start gap-1">
+              <ConfirmDelete label="Reset to demo data" confirmLabel="Yes, reset" onConfirm={resetDemo} />
+              <ConfirmDelete label="Start with a blank workspace" confirmLabel="Yes, clear everything" onConfirm={() => replaceData(buildBlankData(s), 'Blank workspace ready. Start by adding your name and first appointment.')} />
+            </div>
+            <p className="mt-2 text-xs">Both replace everything on this device. Download a backup first if you want to keep it.</p>
           </div>
         </Section>
       </div>
@@ -153,7 +162,7 @@ function Backup() {
     if (!file) return;
     if (file.size > 5_000_000) return setError('That file is too large to be a WarmPath backup.');
     try {
-      replaceData(parseBackup(await file.text()));
+      replaceData(parseBackup(await file.text()), 'Backup restored.');
       setError('');
     } catch (err) {
       setError((err as Error).message);
@@ -172,6 +181,35 @@ function Backup() {
       </div>
       {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error} Nothing was changed.</p>}
       <p className="mt-3 text-xs text-ink-faint">Restoring replaces everything currently in WarmPath on this device.</p>
+    </Section>
+  );
+}
+
+function ProfileSetting() {
+  const { data, upsert } = useStore();
+  const patient = data.people.find((p) => p.role === 'patient')!;
+  const [name, setName] = useState(patient.name);
+  const [phone, setPhone] = useState(patient.phone);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const changed = name.trim() !== patient.name || phone.trim() !== patient.phone;
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    const er: Record<string, string> = {};
+    if (!name.trim()) er.name = 'Enter a name.';
+    if (phone.trim() && !PHONE_RE.test(phone.trim())) er.phone = 'Use digits, spaces and ( ) + - only.';
+    setErrors(er);
+    if (Object.keys(er).length) return;
+    upsert('people', { ...patient, name: name.trim(), phone: phone.trim() }, 'updated the patient profile');
+  }
+
+  return (
+    <Section title="Patient profile">
+      <form onSubmit={save} noValidate className="space-y-4">
+        <Field label="Name" htmlFor="pf-name" error={errors.name}><input id="pf-name" className="field" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Phone" htmlFor="pf-phone" error={errors.phone} hint="Optional. Use fictional details in this prototype."><input id="pf-phone" type="tel" className="field" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+        <button className="btn-primary" disabled={!changed}>Save profile</button>
+      </form>
     </Section>
   );
 }

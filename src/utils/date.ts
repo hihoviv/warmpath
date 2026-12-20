@@ -59,4 +59,14 @@ export function relDay(d: Date | string): string {
   return n > 0 ? `In ${n} days` : `${-n} days ago`;
 }
 
+/** Start times for a repeating appointment. Adds calendar days, so the local time stays the same across daylight-saving changes. */
+export function repeatStarts(startIso: string, everyWeeks: number, count: number): string[] {
+  const first = new Date(startIso);
+  return Array.from({ length: count }, (_, i) => addDays(first, i * 7 * everyWeeks).toISOString());
+}
+
+/** tel:/sms: links open the device's own phone or messaging app; nothing is sent by WarmPath. */
+export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
+export const smsHref = (phone: string, body: string) => `sms:${phone.replace(/[^\d+]/g, '')}?body=${encodeURIComponent(body)}`;
+
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

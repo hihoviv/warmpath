@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Car, Check, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Plus, Snowflake, Sun, Trash2, X } from 'lucide-react';
 import type { AppData, Appointment, Checklist, Task, Transport } from '../types';
 import { downloadFile, toIcs } from '../services/ics';
+import type { ReadinessItem } from '../services/readiness';
 import { useStore } from '../store/AppStore';
 import { describe, isIcy, isSnowy, temp, type DayForecast } from '../services/weather';
 import { fmtDate, fmtTime, fromYmd, daysBetween, uid } from '../utils/date';
@@ -170,4 +171,26 @@ export function exportToCalendar(data: AppData, appts: Appointment[], personName
     return { appt, description: lines.join('\n') };
   });
   downloadFile(fileName, toIcs(events), 'text/calendar');
+}
+
+/** Compact "Ready" / "2 to arrange" badge; the missing items are listed for screen readers and on hover. */
+export function ReadinessChip({ items }: { items: ReadinessItem[] }) {
+  const missing = items.filter((i) => !i.ok);
+  if (!missing.length) return <span className="chip bg-teal-wash text-teal-deep"><Check size={12} aria-hidden /> Ready</span>;
+  const text = `Still to arrange: ${missing.map((i) => i.label.toLowerCase()).join(', ')}`;
+  return <span className="chip bg-amber-wash text-amber" title={text}>{missing.length} to arrange<span className="sr-only">. {text}</span></span>;
+}
+
+/** Full readiness list for an appointment page. */
+export function ReadinessList({ items }: { items: ReadinessItem[] }) {
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Readiness">
+      {items.map((i) => (
+        <li key={i.label} className={`flex items-center gap-1.5 ${i.ok ? 'text-ink-soft' : 'font-medium text-amber'}`}>
+          {i.ok ? <Check size={15} className="text-teal" aria-hidden /> : <span className="h-3.5 w-3.5 rounded-full border-2 border-current" aria-hidden />}
+          {i.label}<span className="sr-only">{i.ok ? ': done' : ': not yet'}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }

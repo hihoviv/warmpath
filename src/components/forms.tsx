@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { Appointment, Task, TaskCategory, Transport, TransportMode } from '../types';
 import { useStore } from '../store/AppStore';
-import { toLocalInput, uid, ymd } from '../utils/date';
+import { repeatStarts, toLocalInput, uid, ymd } from '../utils/date';
 import { ConfirmDelete, Field } from './ui';
 import { isAvailableAt } from '../utils/availability';
 
@@ -41,7 +41,9 @@ function FormActions({ onCancel, onDelete, submitLabel }: { onCancel: () => void
 
 // ───────────────────────── Appointment ─────────────────────────
 
-export function AppointmentForm({ initial, onDone }: { initial?: Appointment; onDone: (savedId?: string) => void }) {
+export const PHONE_RE = /^[\d\s()+.-]{7,20}$/;
+
+export function AppointmentForm({ initial, defaultStart: presetStart, onDone }: { initial?: Appointment; defaultStart?: string; onDone: (savedId?: string) => void }) {
   const { upsert, remove } = useStore();
   const defaultStart = new Date();
   defaultStart.setDate(defaultStart.getDate() + 1);
@@ -50,7 +52,10 @@ export function AppointmentForm({ initial, onDone }: { initial?: Appointment; on
     title: initial?.title ?? '',
     clinic: initial?.clinic ?? '',
     location: initial?.location ?? '',
-    start: toLocalInput(initial?.start ?? defaultStart.toISOString()),
+    start: toLocalInput(initial?.start ?? presetStart ?? defaultStart.toISOString()),
+    clinicPhone: initial?.clinicPhone ?? '',
+    repeatWeeks: '0',
+    repeatCount: '4',
     durationMin: String(initial?.durationMin ?? 60),
     notes: initial?.notes ?? '',
     questions: initial?.questions.length ? initial.questions : [''],
@@ -66,6 +71,10 @@ export function AppointmentForm({ initial, onDone }: { initial?: Appointment; on
     const dur = Number(f.durationMin);
     if (!Number.isFinite(dur) || dur < 5 || dur > 720) er.durationMin = 'Duration must be between 5 and 720 minutes.';
     if (!f.location.trim()) er.location = 'Add an address so rides can be planned.';
+    if (f.clinicPhone.trim() && !PHONE_RE.test(f.clinicPhone.trim())) er.clinicPhone = 'Use digits, spaces and ( ) + - only.';
+    const weeks = Number(f.repeatWeeks);
+    const count = Number(f.repeatCount);
+    if (weeks && (!Number.isInteger(count) || count < 2 || count > 12)) er.repeatCount = 'Choose between 2 and 12 appointments.';
     setErrors(er);
     if (Object.keys(er).length) return;
     const appt: Appointment = {
@@ -78,7 +87,15 @@ export function AppointmentForm({ initial, onDone }: { initial?: Appointment; on
       notes: f.notes.trim(),
       questions: f.questions.map((q) => q.trim()).filter(Boolean),
       status: initial?.status ?? 'scheduled',
+      clinicPhone: f.clinicPhone.trim(),
     };
+    if (!initial && weeks) {
+      // Treatment cycles: one record per visit, each editable on its own afterwards.
+      repeatStarts(appt.start, weeks, count).forEach((start, i) =>
+        upsert('appointments', { ...appt, id: i ? uid() : appt.id, start }, i ? undefined : `added ${count} repeating appointments "${appt.title}"`));
+      onDone(appt.id);
+      return;
+    }
     upsert('appointments', appt, initial ? `updated "${appt.title}"` : `added appointment "${appt.title}"`);
     onDone(appt.id);
   }
@@ -102,6 +119,27 @@ export function AppointmentForm({ initial, onDone }: { initial?: Appointment; on
       <Field label="Address" htmlFor="a-loc" error={errors.location}>
         <input id="a-loc" className="field" value={f.location} onChange={(e) => set('location', e.target.value)} placeholder="Street, suite, city" />
       </Field>
+      <Field label="Clinic phone" htmlFor="a-phone" error={errors.clinicPhone} hint="Handy for weather closures or running late. Optional.">
+        <input id="a-phone" type="tel" className="field" value={f.clinicPhone} onChange={(e) => set('clinicPhone', e.target.value)} />
+      </Field>
+      {!initial && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Repeats" htmlFor="a-rep" hint="For treatment cycles that follow a schedule.">
+            <select id="a-rep" className="field" value={f.repeatWeeks} onChange={(e) => set('repeatWeeks', e.target.value)}>
+              <option value="0">Does not repeat</option>
+              <option value="1">Every week</option>
+              <option value="2">Every 2 weeks</option>
+              <option value="3">Every 3 weeks</option>
+              <option value="4">Every 4 weeks</option>
+            </select>
+          </Field>
+          {f.repeatWeeks !== '0' && (
+            <Field label="Number of appointments" htmlFor="a-count" error={errors.repeatCount}>
+              <input id="a-count" type="number" min={2} max={12} className="field" value={f.repeatCount} onChange={(e) => set('repeatCount', e.target.value)} />
+            </Field>
+          )}
+        </div>
+      )}
       <Field label="Notes" htmlFor="a-notes" hint="Practical details: check-in, parking, what to bring.">
         <textarea id="a-notes" rows={3} className="field" value={f.notes} onChange={(e) => set('notes', e.target.value)} />
       </Field>

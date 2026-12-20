@@ -7,7 +7,8 @@ import { useWeather } from '../hooks/useWeather';
 import { buildAlerts } from '../services/alerts';
 import { describe, temp, wind, travelNote } from '../services/weather';
 import { Avatar, Empty, Section, Segmented } from '../components/ui';
-import { ChecklistCard, TaskRow, TransportLine, WeatherChip, WeatherIcon, transportLabel } from '../components/shared';
+import { ChecklistCard, ReadinessChip, ReadinessList, TaskRow, TransportLine, WeatherChip, WeatherIcon, transportLabel } from '../components/shared';
+import { readiness } from '../services/readiness';
 import { fmtDate, fmtTime, relDay, ymd } from '../utils/date';
 
 function greeting() {
@@ -104,6 +105,7 @@ export function Dashboard() {
                     <span>{weather.forDate(ymd(next.start)) ? <WeatherChip day={weather.forDate(ymd(next.start))} /> : <span className="text-ink-faint">Forecast not available yet</span>}</span>
                   </div>
                 </div>
+                <div className="mt-5 border-t border-line pt-4"><ReadinessList items={readiness(data, next, weather.forDate(ymd(next.start)))} /></div>
                 <div className="mt-5 flex flex-wrap gap-2">
                   <Link to={`/appointments/${next.id}`} className="btn-primary">Open appointment <ArrowRight size={15} /></Link>
                   <Link to={`/prep?appointment=${next.id}`} className="btn-secondary">Prep sheet</Link>
@@ -215,6 +217,7 @@ export function Dashboard() {
                         <p className="truncate text-sm text-ink-soft">{fmtTime(a.start, settings)} · {a.clinic || a.location}</p>
                       </div>
                       <WeatherChip day={weather.forDate(ymd(a.start))} />
+                      <ReadinessChip items={readiness(data, a, weather.forDate(ymd(a.start)))} />
                     </Link>
                   </li>
                 ))}

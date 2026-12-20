@@ -54,6 +54,7 @@ function PerspectiveSwitch() {
 
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   const { data, setSettings } = useStore();
+  const openRequests = data.tasks.filter((t) => t.status === 'open' && !t.assigneeId).length;
   return (
     <div className="flex h-full flex-col gap-6">
       <nav aria-label="Main" className="flex flex-col gap-0.5">
@@ -69,6 +70,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
           >
             <Icon size={18} strokeWidth={1.75} aria-hidden />
             {label}
+            {to === '/care-team' && openRequests > 0 && <span className="ml-auto rounded-full bg-amber-wash px-1.5 text-xs font-semibold text-amber" aria-label={`${openRequests} open help requests`}>{openRequests}</span>}
           </NavLink>
         ))}
       </nav>

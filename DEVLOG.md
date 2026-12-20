@@ -94,3 +94,36 @@ Contrast values (calculated), page titles on all 8 pages, the availability hint 
 - [ ] `store/records.ts` and its tests (how cleanup works).
 - [ ] How Undo works in `store/AppStore.tsx` (the `snapshot` ref) and its limit.
 - [ ] Try "Add to calendar" with my own calendar app.
+
+## Session 3: December 20, 2026 (more functional)
+
+**AI assistance used:** Claude, asked to make the site "better and more functional overall."
+
+### Added
+
+| Feature | Why it matters |
+|---|---|
+| **Readiness list** on each upcoming appointment (dashboard, calendar list, appointment page) | One glance shows what still needs arranging. It asks for a backup ride only when winter weather is forecast. |
+| **Repeating appointments** (every 1–4 weeks, 2–12 visits) | Treatment often runs in cycles; entering each visit by hand is tedious. |
+| **Click a calendar day to add** an appointment on that date | Expected calendar behavior. |
+| **Clinic phone** (tap to call), **Call/Text** on caregiver cards, **pre-written text reminder** to the driver | Coordination happens by phone. The phone's own apps do the sending. |
+| **Patient profile** editing in Settings | Before this, the patient's name couldn't be changed. |
+| **Blank workspace** option | Lets the app be used beyond the demo. |
+| Menu badge for open help requests | Caregivers can see when someone needs help. |
+
+### Fixed while testing
+
+- The blank-workspace confirmation said "Backup restored." Each action now has its own message.
+- A blank workspace now uses live weather. Resetting to the demo brings back the demo snowstorm, so the story stays consistent.
+- The confirm buttons said "Yes, delete" for resets. They now say "Yes, reset" and "Yes, clear everything".
+- The clinic phone number wrapped mid-number.
+
+Tests went from 17 to 21.
+
+### Verified in the browser
+
+Readiness list and badge, clicking Jan 4 created 4 visits three weeks apart (all at 10:00), call and text link contents, saving the profile (name updated in the switcher), blank workspace, reset back to the demo, no sideways scrolling at 375 px.
+
+### Not verified
+
+- Tapping the call and text links on a real phone (checked the link contents only).

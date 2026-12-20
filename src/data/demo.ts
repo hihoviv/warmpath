@@ -54,6 +54,7 @@ export function buildDemoData(): AppData {
         title: 'Infusion appointment',
         clinic: 'Lakeview Cancer Center (fictional)',
         location: '1200 Northshore Ave, Suite 300, Minneapolis, MN',
+        clinicPhone: '(555) 010-7700',
         start: at(3, 9, 30),
         durationMin: 180,
         notes: 'Check in at the 3rd floor desk 20 minutes early. Bring the updated insurance card. Parking ramp B is closest to the elevators. Bring a warm blanket and a snack because the infusion room is cold.',
@@ -114,5 +115,16 @@ export function buildDemoData(): AppData {
     ],
     guideVisited: [],
     settings: structuredClone(defaultSettings), // fresh copy so callers can't mutate the defaults
+  };
+}
+
+/** An empty workspace with just a patient profile and the checklist templates, for real (non-demo) use. */
+export function buildBlankData(settings: Settings): AppData {
+  const demo = buildDemoData();
+  return {
+    ...demo,
+    people: [{ ...demo.people[0], name: 'Patient', phone: '' }],
+    appointments: [], transports: [], tasks: [], checklists: [], reminders: [], activity: [], guideVisited: [],
+    settings: { ...settings, perspectiveId: PATIENT_ID, showGuide: false, weatherSource: 'live' }, // real use: real weather
   };
 }

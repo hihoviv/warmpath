@@ -17,7 +17,7 @@ interface Store {
   resetDemo(): void;
   markVisited(step: string): void;
   /** Replace everything (used by Restore backup). Input must already be validated. */
-  replaceData(d: AppData): void;
+  replaceData(d: AppData, message: string): void;
   personName(id: string | null): string;
   /** Latest change, shown as a toast. `undoable` is true right after a delete. */
   notice: Notice | null;
@@ -69,11 +69,19 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setNotice({ id: Date.now(), text: 'Restored.', undoable: false });
   }, []);
   const dismissNotice = useCallback(() => setNotice(null), []);
-  const replaceData = useCallback((d: AppData) => { snapshot.current = null; setData(d); setNotice({ id: Date.now(), text: 'Backup restored.', undoable: false }); }, []);
+  const replaceData = useCallback((d: AppData, message: string) => { snapshot.current = null; setData(d); setNotice({ id: Date.now(), text: message, undoable: false }); }, []);
 
   const markVisited = useCallback((step: string) => setData((d) => ((d.guideVisited ?? []).includes(step) ? d : { ...d, guideVisited: [...(d.guideVisited ?? []), step] })), []);
 
-  const resetDemo = useCallback(() => setData((d) => ({ ...buildDemoData(), settings: { ...buildDemoData().settings, ...d.settings, perspectiveId: buildDemoData().settings.perspectiveId, showGuide: true } })), []);
+  // Keeps display preferences, but restores what the demo story needs (patient view, guide, demo forecast).
+  const resetDemo = useCallback(() => {
+    snapshot.current = null;
+    setData((d) => {
+      const demo = buildDemoData();
+      return { ...demo, settings: { ...d.settings, perspectiveId: demo.settings.perspectiveId, showGuide: true, weatherSource: 'demo' } };
+    });
+    setNotice({ id: Date.now(), text: 'Demo data restored.', undoable: false });
+  }, []);
 
   const value = useMemo<Store>(() => {
     const me = data.people.find((p) => p.id === data.settings.perspectiveId) ?? data.people[0];

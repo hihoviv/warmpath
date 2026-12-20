@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { removeRecord, upsertRecord } from './records';
-import { buildDemoData, DEMO_APPT_ID } from '../data/demo';
+import { buildBlankData, buildDemoData, DEMO_APPT_ID } from '../data/demo';
+import { parseBackup } from '../services/storage';
 
 describe('record helpers', () => {
   it('upsert inserts new records and replaces existing ones without mutating input', () => {
@@ -27,5 +28,13 @@ describe('record helpers', () => {
     expect(next.tasks.some((t) => t.assigneeId === 'c-jordan')).toBe(false);
     const ride = next.transports.find((t) => t.id === 't-1')!;
     expect(ride).toMatchObject({ driverId: null, driverName: 'Driver needed', status: 'requested' });
+  });
+
+  it('a blank workspace is valid data with only the patient and templates', () => {
+    const blank = buildBlankData(buildDemoData().settings);
+    expect(blank.people).toHaveLength(1);
+    expect(blank.appointments).toEqual([]);
+    expect(blank.templates.length).toBeGreaterThan(0);
+    expect(() => parseBackup(JSON.stringify(blank))).not.toThrow();
   });
 });

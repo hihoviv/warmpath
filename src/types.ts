@@ -29,6 +29,7 @@ export interface Appointment {
   notes: string;
   questions: string[];
   status: 'scheduled' | 'completed';
+  clinicPhone?: string; // optional so older saved data stays valid
 }
 
 export type TransportMode = 'caregiver' | 'rideshare' | 'transit' | 'volunteer' | 'shuttle' | 'other';
