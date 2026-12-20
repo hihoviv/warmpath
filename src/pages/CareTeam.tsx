@@ -170,10 +170,10 @@ export function CareTeam() {
                   <CartesianGrid vertical={false} stroke="var(--line)" />
                   <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: 'var(--ink-faint)' }} />
                   <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: 'var(--ink-faint)' }} />
-                  <Tooltip cursor={{ fill: 'var(--mist)' }} contentStyle={{ borderRadius: 6, border: '1px solid var(--line)', fontSize: 13 }} />
+                  <Tooltip cursor={{ fill: 'var(--mist)' }} contentStyle={{ borderRadius: 6, border: '1px solid var(--line)', fontSize: 13, background: 'var(--card)', color: 'var(--ink)' }} />
                   <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
                   <Bar dataKey="Done" stackId="a" fill="var(--teal)" isAnimationActive={!s.reducedMotion} />
-                  <Bar dataKey="Open" stackId="a" fill="#c9d8e4" radius={[3, 3, 0, 0]} isAnimationActive={!s.reducedMotion} />
+                  <Bar dataKey="Open" stackId="a" fill="var(--chart-muted)" radius={[3, 3, 0, 0]} isAnimationActive={!s.reducedMotion} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

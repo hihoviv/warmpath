@@ -38,9 +38,32 @@
   --amber: #865519;
   --amber-wash: #f7ecd9;
   --danger: #a33a32;
+  --chart-muted: #c9d8e4;
   color-scheme: light;
 }
 
+/* Dark theme: same roles, night palette. Every text color stays at or above 4.5:1 on card and paper. */
+html.dark {
+  --ink: #e8edf4;
+  --ink-soft: #b8c2d0;
+  --ink-faint: #97a3b5;
+  --paper: #0e1623;
+  --card: #152031;
+  --mist: #1d2a3e;
+  --line: #2b3a52;
+  --teal: #5fa8a1;
+  --teal-deep: #8fd0c8;
+  --teal-wash: #173538;
+  --frost: #16263b;
+  --amber: #eab676;
+  --amber-wash: #3a2b16;
+  --danger: #f2948a;
+  --chart-muted: #3a4c66;
+  color-scheme: dark;
+}
+html.dark .card { box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); }
+
+/* High contrast always wins over dark, so it is listed after it. */
 html.hc {
   --ink: #000000;
   --ink-soft: #111111;

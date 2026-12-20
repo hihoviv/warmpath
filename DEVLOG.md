@@ -194,3 +194,33 @@ The in-app browser blocks clipboard access, which showed that copying can fail i
 ### Not verified
 
 The share sheet on a real phone (my test browser is desktop).
+
+## Session 7: December 20, 2026 (big changes)
+
+**AI assistance used:** Claude, asked for "improvements and some big changes."
+
+| Change | Details |
+|---|---|
+| **Dark mode** | A full night palette using the existing color variables, with Light / Dark / Match device options in Settings and a switch in the menu. Chart bars and tooltips use theme colors. The logo keeps its own navy. High contrast still takes priority. |
+| **This week** page | A day-by-day agenda for the next 7 days: rides come before the appointments they lead to, and tasks come after timed items. Caregivers see only their own items by default, and switching "Viewing as" resets the filter. **Read aloud** uses the browser's speech synthesis. 2 new tests. |
+| **Welcome screen** | Shown on the first visit: what WarmPath does and doesn't do, then Explore the demo or Start with a blank workspace. It doesn't come back after a reload. |
+
+### Found while testing
+
+- The menu switch said "Dark mode" while already dark (it read the page before the theme was applied). It now reads the setting.
+- The "open tasks" chart bars were hard-coded light gray and glared in dark mode.
+- The week filter didn't change when switching person.
+- Spoken text had stray " , " separators.
+
+### Verified
+
+- Every page checked in dark mode, at desktop and 375 px.
+- The welcome screen's two buttons, and that it stays dismissed.
+- Jordan's week shows only their ride and the appointment they drive to.
+- The spoken text for a day is correct.
+
+27 tests pass.
+
+### Not verified
+
+Hearing the speech. My test browser has no voices installed, so check it on a real computer.

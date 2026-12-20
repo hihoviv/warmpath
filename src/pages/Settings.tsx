@@ -35,6 +35,15 @@ export function SettingsPage() {
         <ProfileSetting key={JSON.stringify(data.people.find((p) => p.role === 'patient'))} />
 
         <Section title="Reading and display">
+          <div className="pb-4">
+            <p className="label">Appearance</p>
+            <Segmented<NonNullable<Settings['theme']>>
+              label="Appearance"
+              value={s.theme ?? 'light'}
+              onChange={(v) => setSettings({ theme: v })}
+              options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'Match device' }]}
+            />
+          </div>
           <div className="pb-3">
             <p className="label">Text size</p>
             <Segmented<Settings['textScale']>

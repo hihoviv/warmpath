@@ -128,7 +128,7 @@ export function Winter() {
                   <CartesianGrid vertical={false} stroke="var(--line)" />
                   <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: 'var(--ink-faint)' }} />
                   <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: 'var(--ink-faint)' }} allowDecimals />
-                  <Tooltip cursor={{ fill: 'var(--mist)' }} contentStyle={{ borderRadius: 6, border: '1px solid var(--line)', fontSize: 13 }} />
+                  <Tooltip cursor={{ fill: 'var(--mist)' }} contentStyle={{ borderRadius: 6, border: '1px solid var(--line)', fontSize: 13, background: 'var(--card)', color: 'var(--ink)' }} />
                   <Bar dataKey="snow" name="Snow" fill="var(--teal)" radius={[3, 3, 0, 0]} isAnimationActive={!s.reducedMotion} />
                 </BarChart>
               </ResponsiveContainer>

@@ -3,7 +3,8 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useOnline } from '../hooks/useOnline';
 import { QuickSearch, openSearch } from './QuickSearch';
 import { ShareFallback } from './ShareFallback';
-import { CalendarDays, ClipboardCheck, CloudSnow, FileText, Home, Menu, Search, WifiOff, Settings as Cog, Snowflake, Users, X, Compass } from 'lucide-react';
+import { Welcome } from './Welcome';
+import { CalendarDays, ClipboardCheck, CloudSnow, FileText, Home, ListChecks, Menu, Moon, Search, Sun, WifiOff, Settings as Cog, Snowflake, Users, X, Compass } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { Avatar } from './ui';
 import { DemoGuide } from './DemoGuide';
@@ -11,6 +12,7 @@ import { Toast } from './Toast';
 
 const NAV = [
   { to: '/', label: 'Today', icon: Home },
+  { to: '/week', label: 'This week', icon: ListChecks },
   { to: '/appointments', label: 'Appointments', icon: CalendarDays },
   { to: '/winter', label: 'Winter planning', icon: Snowflake },
   { to: '/storm-plan', label: 'Storm plan', icon: CloudSnow },
@@ -30,7 +32,7 @@ export function Logo() {
           <radialGradient id={`${id}g`}><stop offset="0" stopColor="#F7B267" stopOpacity="0.55" /><stop offset="1" stopColor="#F7B267" stopOpacity="0" /></radialGradient>
           <linearGradient id={`${id}r`} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#7FB5B0" /><stop offset="1" stopColor="#C9E3DF" /></linearGradient>
         </defs>
-        <rect width="32" height="32" rx="7" fill="var(--ink)" />
+        <rect width="32" height="32" rx="7" fill="#1B2A41" />
         <circle cx="20.5" cy="10.5" r="8" fill={`url(#${id}g)`} />
         <path d="M5 32C7 25 21 25 19.6 17h1.6C24.5 25.5 15 26 16.5 32Z" fill={`url(#${id}r)`} />
         <circle cx="20.5" cy="10.5" r="3.4" fill="#F7B267" />
@@ -115,6 +117,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
       <div className="mt-auto space-y-4">
+        <ThemeSwitch />
         {!data.settings.showGuide && (
           <button className="btn-secondary w-full" onClick={() => setSettings({ showGuide: true })}>
             <Compass size={16} /> Show demo guide
@@ -139,7 +142,13 @@ export function Layout({ children }: { children: ReactNode }) {
     html.style.setProperty('--scale', String(settings.textScale));
     html.classList.toggle('hc', settings.highContrast);
     html.classList.toggle('rm', settings.reducedMotion);
-  }, [settings.textScale, settings.highContrast, settings.reducedMotion]);
+    // "System" follows the device's light/dark setting, live.
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => html.classList.toggle('dark', settings.theme === 'dark' || (settings.theme === 'system' && media.matches));
+    applyTheme();
+    media.addEventListener('change', applyTheme);
+    return () => media.removeEventListener('change', applyTheme);
+  }, [settings.textScale, settings.highContrast, settings.reducedMotion, settings.theme]);
 
   // On navigation: reset scroll, name the tab after the page, and move focus to the
   // page heading so screen-reader and keyboard users land on the new content.
@@ -217,7 +226,20 @@ export function Layout({ children }: { children: ReactNode }) {
       <DemoGuide />
       <QuickSearch pages={NAV} />
       <ShareFallback />
+      <Welcome />
       <Toast />
     </div>
+  );
+}
+
+function ThemeSwitch() {
+  const { data, setSettings } = useStore();
+  const t = data.settings.theme;
+  const dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  return (
+    <button className="btn-ghost w-full justify-start" onClick={() => setSettings({ theme: dark ? 'light' : 'dark' })} aria-pressed={dark}>
+      {dark ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />} {dark ? 'Light mode' : 'Dark mode'}
+      {data.settings.theme === 'system' && <span className="ml-auto text-xs text-ink-faint">(device)</span>}
+    </button>
   );
 }

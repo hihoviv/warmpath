@@ -11,6 +11,7 @@ export const defaultSettings: Settings = {
   textScale: 1,
   highContrast: false,
   reducedMotion: false,
+  theme: 'light',
   notifications: { appointmentReminders: true, transportReminders: true, taskReminders: true, weatherNotes: true },
   tempUnit: 'F',
   dateFormat: 'MDY',

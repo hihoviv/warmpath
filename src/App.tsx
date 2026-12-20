@@ -9,6 +9,7 @@ import { AppointmentDetail } from './pages/AppointmentDetail';
 import { Checklists } from './pages/Checklists';
 import { Prep } from './pages/Prep';
 import { StormPlan } from './pages/StormPlan';
+import { Week } from './pages/Week';
 import { SettingsPage } from './pages/Settings';
 import { Empty } from './components/ui';
 import { Compass } from 'lucide-react';
@@ -35,6 +36,7 @@ export function App() {
             }>
             <Routes>
               <Route path="/" element={<Dashboard />} />
+              <Route path="/week" element={<Week />} />
               <Route path="/appointments" element={<Appointments />} />
               <Route path="/appointments/:id" element={<AppointmentDetail />} />
               <Route path="/winter" element={<Winter />} />

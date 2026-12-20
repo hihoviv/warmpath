@@ -101,6 +101,7 @@ export interface Settings {
   textScale: 1 | 1.125 | 1.25 | 1.375;
   highContrast: boolean;
   reducedMotion: boolean;
+  theme?: 'light' | 'dark' | 'system'; // optional so older saved data stays valid (treated as light)
   notifications: { appointmentReminders: boolean; transportReminders: boolean; taskReminders: boolean; weatherNotes: boolean };
   tempUnit: 'F' | 'C';
   dateFormat: 'MDY' | 'DMY' | 'long';
@@ -110,6 +111,7 @@ export interface Settings {
   widgets: Record<WidgetKey, boolean>;
   perspectiveId: ID; // whose point of view the simulated app shows
   showGuide: boolean;
+  welcomed?: boolean; // first-visit welcome screen seen; optional for older saved data
 }
 
 export type WidgetKey =
