@@ -1,25 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bell, Eye, CalendarPlus, Car, ClipboardList, Clock, ListPlus, MapPin, Snowflake } from 'lucide-react';
+import { ArrowRight, Bell, Eye, CalendarPlus, Car, CheckCircle2, ClipboardList, HandHeart, Clock, ListPlus, MapPin, Snowflake } from 'lucide-react';
 import { useStore } from '../store/AppStore';
 import { useEditor } from '../components/Editors';
 import { useWeather } from '../hooks/useWeather';
 import { useOnline } from '../hooks/useOnline';
 import { buildAlerts } from '../services/alerts';
 import { describe, isSnowy, temp, wind, travelNote } from '../services/weather';
-import { Avatar, Empty, Progress, Section, Segmented } from '../components/ui';
+import { Avatar, Empty, Section, Segmented } from '../components/ui';
 import { ChecklistCard, ReadinessChip, ReadinessList, Snowfall, TaskRow, TransportLine, WeatherChip, WeatherIcon, transportLabel } from '../components/shared';
 import { readiness } from '../services/readiness';
 import { SimpleToday } from '../components/SimpleToday';
+import { HeroScene, dayPeriod } from '../components/HeroScene';
 import { impact } from '../services/impact';
 import { fmtDate, fmtTime, relDay, ymd } from '../utils/date';
 import { isActiveRide, isHomeRide, rideName } from '../services/rides';
 
-function greeting() {
-  const h = new Date().getHours();
-  // Midnight to 5 AM still counts as evening; "Good morning" at 1 AM feels wrong.
-  return h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
-}
+// Midnight to 5 AM still counts as evening; "Good morning" at 1 AM feels wrong.
+const greeting = () => ({ morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' })[dayPeriod()];
 
 export function Dashboard() {
   const { data, me, personName, setSettings } = useStore();
@@ -51,15 +49,17 @@ export function Dashboard() {
 
   return (
     <div>
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <p className="eyebrow mb-2 flex items-center gap-2"><span aria-hidden className="h-px w-6 bg-teal" />{fmtDate(now, { ...settings, dateFormat: 'long' })}</p>
-          <h1 className="text-[2.1rem] font-normal leading-tight md:text-[3rem]">{greeting()}, {me.name.split(' ')[0]}.</h1>
-          <p className="mt-1.5 text-ink-soft">
+      <header className={`hero hero-${dayPeriod(now)} rise relative mb-6 overflow-hidden rounded-3xl border border-line/60 px-6 pt-7 shadow-[var(--shadow-card)] md:px-9 md:pt-9`}>
+        <HeroScene period={dayPeriod(now)} />
+        {todayForecast && isSnowy(todayForecast.code) && <Snowfall />}
+        <div className="hero-text relative max-w-2xl">
+          <p className="eyebrow mb-2 flex items-center gap-2"><span aria-hidden className="h-px w-6 bg-current" />{fmtDate(now, { ...settings, dateFormat: 'long' })}{todayForecast && <> · {temp(todayForecast.maxC, settings.tempUnit)} {describe(todayForecast.code).toLowerCase()}</>}</p>
+          <h1 className="text-[2.2rem] font-normal leading-[1.05] md:text-[3.4rem]">{greeting()}, {me.name.split(' ')[0]}.</h1>
+          <p className="hero-soft mt-2 md:text-lg">
             {me.role === 'patient' ? 'Here is what is coming up this winter, and who is helping.' : `You are helping ${data.people.find((p) => p.role === 'patient')?.name.split(' ')[0] ?? 'the patient'}. Here is what needs attention.`}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Quick actions">
+        <div className="relative mt-5 flex flex-wrap gap-2" role="group" aria-label="Quick actions">
           <button className="btn-primary" onClick={() => open({ type: 'appointment' })}><CalendarPlus size={16} /> Add appointment</button>
           <button className="btn-secondary" onClick={() => open({ type: 'task' })}><ListPlus size={16} /> Add task</button>
           <button className="btn-secondary" onClick={() => open({ type: 'transport', defaults: next ? { appointmentId: next.id } : undefined })}><Car size={16} /> Request a ride</button>
@@ -89,32 +89,34 @@ export function Dashboard() {
         {w.nextAppointment && (
           <section aria-label="Next appointment" className="card rise relative overflow-hidden p-6 xl:col-span-2">
             <div aria-hidden className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-frost blur-2xl" />
+            {!next && <p className="eyebrow relative mb-3">Next appointment</p>}
             {next && isSnowy(weather.forDate(ymd(next.start))?.code ?? -1) && <Snowfall />}
-            <p className="eyebrow relative mb-3">Next appointment</p>
             {next ? (
               <div className="relative">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <h2 className="text-2xl font-normal md:text-[1.9rem]">{next.title}</h2>
-                    <p className="mt-1 text-ink-soft">{next.clinic}</p>
+                <div className="flex items-start gap-4 sm:items-stretch sm:gap-5">
+                  <div className="ticket flex w-[4.75rem] shrink-0 sm:w-[5.5rem] flex-col items-center justify-center rounded-2xl px-2 py-3 text-center text-white" aria-hidden>
+                    <span className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] opacity-80">{new Date(next.start).toLocaleDateString('en-US', { month: 'short' })}</span>
+                    <span className="display text-[2.6rem] leading-none">{new Date(next.start).getDate()}</span>
+                    <span className="mt-1 text-xs opacity-80">{new Date(next.start).toLocaleDateString('en-US', { weekday: 'short' })}</span>
                   </div>
-                  <div className="sm:text-right">
-                    <p className="display text-3xl font-light">{fmtTime(next.start, settings)}</p>
-                    <p className="text-sm text-ink-soft">{relDay(next.start)} · {fmtDate(next.start, settings)}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="eyebrow mb-1.5 flex items-center gap-2">Next appointment <span className="chip bg-teal-wash normal-case tracking-normal text-teal-deep">{relDay(next.start)}</span></p>
+                    <h2 className="text-2xl font-normal leading-tight md:text-[2rem]">{next.title}</h2>
+                    <p className="mt-1 text-ink-soft">{next.clinic && <>{next.clinic} · </>}<span className="font-medium text-ink">{fmtTime(next.start, settings)}</span>, {fmtDate(next.start, { ...settings, dateFormat: 'long' })}</p>
                   </div>
                 </div>
-                <div className="mt-5 grid gap-3 border-t border-line pt-5 text-sm md:grid-cols-3">
-                  <div className="flex items-start gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-teal" aria-hidden /><span>{next.location}</span></div>
-                  <div className="flex items-start gap-2">
-                    <Car size={16} className="mt-0.5 shrink-0 text-teal" aria-hidden />
+                <div className="mt-6 grid gap-3 text-sm md:grid-cols-3">
+                  <div className="info-tile"><span className="info-icon"><MapPin size={15} aria-hidden /></span><span>{next.location}</span></div>
+                  <div className="info-tile">
+                    <span className="info-icon"><Car size={15} aria-hidden /></span>
                     <span>
                       {nextRides.length === 0 ? <span className="text-amber">No ride planned</span> : nextRides.map((r) => (
                         <span key={r.id} className="block">{r.kind === 'backup' || isHomeRide(r) ? `${rideName(r)}: ` : ''}{transportLabel(r, personName)} <span className="text-ink-faint">({r.status})</span></span>
                       ))}
                     </span>
                   </div>
-                  <div className="flex items-start gap-2">
-                    <Snowflake size={16} className="mt-0.5 shrink-0 text-teal" aria-hidden />
+                  <div className="info-tile">
+                    <span className="info-icon"><Snowflake size={15} aria-hidden /></span>
                     <span>{weather.forDate(ymd(next.start)) ? <WeatherChip day={weather.forDate(ymd(next.start))} /> : <span className="text-ink-faint">Forecast not available yet</span>}</span>
                   </div>
                 </div>
@@ -276,22 +278,39 @@ function CoverageSummary() {
         <h2 id="coverage-h" className="text-lg">Care coverage <span className="font-sans text-sm font-normal text-ink-faint">· next 30 days</span></h2>
         <p className="text-sm text-ink-soft">{helpers} {helpers === 1 ? 'person is' : 'people are'} helping</p>
       </div>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((s) => (
-          <div key={s.label} className="flex flex-col justify-between rounded-xl bg-mist/60 p-4 ring-1 ring-line/50">
-            <dt className="text-sm leading-snug text-ink-soft">{s.label}</dt>
-            <dd className="mt-3">
-              {s.total === 0 ? <span className="text-sm text-ink-faint">None needed</span> : (
-                <>
-                  <span className={`display text-3xl ${s.done < s.total ? 'text-amber' : 'text-teal-deep'}`}>{s.done}</span>
-                  <span className="text-sm text-ink-soft"> of {s.total}</span>
-                  <div className="mt-1.5"><Progress value={s.done / s.total} label={`${s.label}: ${s.done} of ${s.total}`} /></div>
-                </>
-              )}
-            </dd>
-          </div>
-        ))}
+      <dl className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+        {stats.map((s, i) => {
+          const Icon = [Car, Snowflake, HandHeart, CheckCircle2][i] ?? CheckCircle2;
+          const full = s.total > 0 && s.done >= s.total;
+          return (
+            <div key={s.label} className="flex items-center gap-3.5 rounded-xl bg-mist/60 p-3.5 ring-1 ring-line/50">
+              <Ring value={s.total ? s.done / s.total : 0} tone={s.total === 0 || full ? 'teal' : 'amber'}><Icon size={16} aria-hidden /></Ring>
+              <div className="flex min-w-0 flex-col-reverse">
+                <dt className="mt-1 text-sm leading-snug text-ink-soft">{s.label}</dt>
+                <dd>
+                  {s.total === 0 ? <span className="text-sm font-medium text-ink-soft">None needed</span> : (
+                    <><span className={`display text-2xl leading-none ${full ? 'text-teal-deep' : 'text-amber'}`}>{s.done}</span><span className="text-sm text-ink-soft"> of {s.total}</span></>
+                  )}
+                </dd>
+              </div>
+            </div>
+          );
+        })}
       </dl>
     </section>
+  );
+}
+
+/** Circular progress around an icon. Decorative: the numbers next to it carry the meaning. */
+function Ring({ value, tone, children }: { value: number; tone: 'teal' | 'amber'; children: React.ReactNode }) {
+  const r = 22, c = 2 * Math.PI * r;
+  return (
+    <span className={`relative flex h-14 w-14 shrink-0 items-center justify-center ${tone === 'teal' ? 'text-teal-deep' : 'text-amber'}`} aria-hidden>
+      <svg viewBox="0 0 52 52" className="absolute inset-0 -rotate-90">
+        <circle cx="26" cy="26" r={r} fill="none" stroke="var(--line)" strokeWidth="4" />
+        <circle cx="26" cy="26" r={r} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, value))} className="transition-[stroke-dashoffset] duration-700" />
+      </svg>
+      {children}
+    </span>
   );
 }

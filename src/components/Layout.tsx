@@ -206,7 +206,20 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <main id="main" className="px-4 pb-28 pt-6 sm:px-6 lg:ml-64 lg:px-10 lg:pt-10">
+      {/* Phone tab bar: the four most used pages in thumb reach, plus the full menu. */}
+      <nav aria-label="Quick" className="tabbar no-print fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 grid grid-cols-5 rounded-2xl border border-line/70 p-1.5 lg:hidden">
+        {NAV.filter((n) => ['/', '/week', '/appointments', '/care-team'].includes(n.to)).map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[0.68rem] font-medium transition-colors ${isActive ? 'tab-active' : 'text-ink-soft'}`}>
+            <Icon size={20} strokeWidth={1.8} aria-hidden />
+            {label === 'Appointments' ? 'Calendar' : label === 'This week' ? 'Week' : label}
+          </NavLink>
+        ))}
+        <button onClick={() => setMenuOpen(true)} className="flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[0.68rem] font-medium text-ink-soft" aria-expanded={menuOpen}>
+          <Menu size={20} strokeWidth={1.8} aria-hidden /> More
+        </button>
+      </nav>
+
+      <main id="main" className="px-4 pb-32 pt-6 sm:px-6 lg:ml-64 lg:px-10 lg:pt-10">
         <div className="mx-auto max-w-6xl">
           {saveError && (
             <p role="alert" className="no-print mb-4 rounded-md border border-danger/40 bg-danger/5 px-4 py-2 text-sm text-danger">

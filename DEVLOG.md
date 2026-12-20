@@ -271,3 +271,14 @@ The calendar alarms actually going off on a phone, the phone share sheet (my tes
 - Fixed: the "Appointment" tag overflowed the narrow forecast column (it is now a small "Visit" pill), and a centered wrapped button label on Care team.
 
 Checked in light, dark and 375 px. High contrast turns off the gradients and shadows. 40 tests pass.
+
+## Session 10: December 20, 2026 (signature visuals for the UI award)
+
+**AI assistance used:** Claude, asked to "make it look better" to compete for best UI.
+
+- **Illustrated Today hero.** A hand-built SVG winter scene (no images or libraries): snowy hills, pines, and a winding path that leads to a house with a lit window. The name WarmPath becomes a picture. The sky follows the time of day (morning, afternoon, evening), and dark mode always shows the night sky with a moon and twinkling stars. The path lamps and window glow flicker gently. Reduce motion stops this, and high contrast hides the scene completely. Screen readers skip it.
+- **Ticket card for the next appointment.** A big date block (month, day, weekday) and a "In 4 days" chip. Address, rides and weather sit in tiles with icons.
+- **Care coverage rings.** Each stat has an icon inside a progress ring: teal when complete, amber when not.
+- **Phone tab bar.** A floating, frosted bar with Today, Week, Calendar, Care team and More, within thumb reach. The demo guide moves up above it.
+
+Checked in light, dark, high contrast and 375 px. Found and fixed while checking: the scene was cropped so the house fell off the edge; coverage labels overflowed at 4 across; the date ticket stretched on phones; and high contrast left an empty gap where the scene was. 40 tests pass.

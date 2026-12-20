@@ -40,7 +40,7 @@ export function DemoGuide() {
   const next = steps.find((s) => !s.done);
 
   return (
-    <aside aria-label="Demo guide" className="no-print fixed bottom-4 right-4 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-line bg-card shadow-xl">
+    <aside aria-label="Demo guide" className="no-print fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-line bg-card shadow-xl lg:bottom-4">
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
         <Compass size={17} className="text-teal" aria-hidden />
         <div className="mr-auto">

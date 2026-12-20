@@ -206,3 +206,51 @@ html.rm *, html.rm *::before, html.rm *::after { animation: none !important; tra
 html.dark .nav-pill { background: linear-gradient(135deg, #2c5f5e 0%, #3e7c7b 100%); }
 html.dark .nav-active { color: #f4f7fb; }
 html.hc .nav-pill { background: var(--ink); box-shadow: none; }
+
+/* ── Today hero scene ─────────────────────────────────────────
+   Palettes per time of day; dark mode always uses the night sky. */
+.hero { --hero-ink: #16243a; --hero-soft: #3b4a60; }
+.hero-morning { --sky-top: #a9cbe6; --sky-bottom: #fde6cf; --sun: #ffc27a; --far: #c3d3e3; --hill: #e9f0f6; --snow: #ffffff; --tree: #3e6f6c; --path: #f1c98a; --house: #9a5b3c; --roof: #2f4a63; }
+.hero-afternoon { --sky-top: #8fbde3; --sky-bottom: #e8f2f9; --sun: #fff1b8; --far: #b4c8de; --hill: #e6eef6; --snow: #ffffff; --tree: #35635f; --path: #efc98f; --house: #9a5b3c; --roof: #2f4a63; }
+.hero-evening, html.dark .hero {
+  --sky-top: #0f1b33; --sky-bottom: #3a4a7a; --sun: #f4ecd6; --far: #2b3a5e; --hill: #3b4c72; --snow: #cfd9ea; --tree: #1d3a45; --path: #e8b86a; --house: #6e4632; --roof: #16243a;
+  --hero-ink: #f6f8fc; --hero-soft: #d5dceb;
+}
+.hero {
+  color: var(--hero-ink);
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
+  --sky-mid: color-mix(in srgb, var(--sky-top) 70%, var(--sky-bottom));
+  /* Leave room for the landscape strip (4:1, at least 140px tall); its top 40% is open sky. */
+  padding-bottom: max(calc(15% + 12px), 96px);
+}
+.hero .hero-soft { color: var(--hero-soft); }
+.hero .eyebrow { color: var(--hero-ink); opacity: 0.85; }
+.hero .btn-ghost { color: var(--hero-ink); }
+.hero .btn-ghost:hover { background: color-mix(in srgb, var(--card) 40%, transparent); }
+/* Text sits on a soft wash so it stays readable over any sky. */
+.hero-text { text-shadow: 0 1px 12px color-mix(in srgb, var(--sky-bottom) 60%, transparent); }
+@keyframes twinkle { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes flicker { 0%, 100% { opacity: 0.9; } 45% { opacity: 0.6; } 55% { opacity: 1; } }
+.hero-star { animation: twinkle 3.2s ease-in-out infinite; }
+.hero-lamp, .hero-glow { animation: flicker 4s ease-in-out infinite; }
+html.rm .hero-star, html.rm .hero-lamp, html.rm .hero-glow { animation: none; }
+html.hc .hero-scene { display: none; }
+html.hc .hero { --hero-ink: var(--ink); --hero-soft: var(--ink-soft); background: var(--card); }
+html.hc .hero-text { text-shadow: none; }
+
+/* Next-appointment date ticket and its detail tiles */
+.ticket {
+  background: linear-gradient(160deg, #2c5f5e 0%, #16243a 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15), 0 10px 24px -10px rgb(22 36 58 / 0.6);
+}
+html.hc .ticket { background: var(--ink); box-shadow: none; }
+.info-tile { @apply flex items-start gap-2.5 rounded-xl bg-mist/60 p-3 ring-1 ring-line/50; }
+.info-icon { @apply flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-card text-teal-deep shadow-sm ring-1 ring-line/60; }
+
+/* Phone tab bar */
+.tabbar { background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(14px) saturate(1.4); box-shadow: var(--shadow-lift); }
+.tab-active { color: var(--teal-deep); background: var(--teal-wash); }
+html.hc .tabbar { background: var(--card); border-width: 2px; border-color: var(--line); }
+.hero-morning .hero-star, .hero-afternoon .hero-star { display: none; }
+html.dark .hero .hero-star { display: inline; }
+html.hc .hero { padding-bottom: 1.75rem; }
