@@ -94,12 +94,12 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex h-full flex-col gap-6">
-      <button onClick={() => { onNavigate?.(); openSearch(); }} className="-mb-3 flex items-center gap-2 rounded-md border border-line bg-card px-3 py-2 text-sm text-ink-faint transition-colors hover:border-ink-faint/50 hover:text-ink">
+      <button onClick={() => { onNavigate?.(); openSearch(); }} className="-mb-3 flex items-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink-faint shadow-[0_1px_2px_rgb(var(--shadow-color)/0.05)] transition-colors hover:border-ink-faint/50 hover:text-ink">
         <Search size={15} aria-hidden /> Search
         <kbd className="ml-auto rounded border border-line px-1.5 font-sans text-[0.7rem]" aria-hidden>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
       <nav ref={navRef} aria-label="Main" className="relative flex flex-col gap-0.5">
-        {pill && <span aria-hidden className="absolute inset-x-0 rounded-md bg-ink shadow-sm transition-[transform,height] duration-300 [transition-timing-function:var(--ease-out)]" style={{ top: 0, height: pill.height, transform: `translateY(${pill.top}px)`, transitionDuration: pill.animate ? undefined : '0s' }} />}
+        {pill && <span aria-hidden className="nav-pill absolute inset-x-0 rounded-xl transition-[transform,height] duration-300 [transition-timing-function:var(--ease-out)]" style={{ top: 0, height: pill.height, transform: `translateY(${pill.top}px)`, transitionDuration: pill.animate ? undefined : '0s' }} />}
         {NAV.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -107,7 +107,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
             end={to === '/'}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `relative flex items-center gap-3 rounded-md px-3 py-2 text-[0.95rem] transition-colors duration-200 ${isActive ? 'text-paper' : 'text-ink-soft hover:bg-mist hover:text-ink'}`
+              `relative flex items-center gap-3 rounded-xl px-3 py-2 text-[0.95rem] transition-colors duration-200 ${isActive ? 'font-medium text-paper nav-active' : 'text-ink-soft hover:bg-card/70 hover:text-ink'}`
             }
           >
             <Icon size={18} strokeWidth={1.75} aria-hidden />
@@ -180,7 +180,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">Skip to main content</a>
 
       {/* Desktop sidebar */}
-      <aside className="no-print fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-line bg-paper/80 px-4 py-6 backdrop-blur lg:flex">
+      <aside className="sidebar no-print fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-line/70 px-4 py-6 backdrop-blur lg:flex">
         <div className="mb-8 px-2"><Logo /></div>
         <SideNav />
       </aside>

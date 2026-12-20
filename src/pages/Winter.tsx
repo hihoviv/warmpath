@@ -86,7 +86,7 @@ export function Winter() {
                     <p className="text-sm"><span className="font-medium">{temp(d.maxC, s.tempUnit)}</span> <span className="text-ink-faint">{temp(d.minC, s.tempUnit)}</span></p>
                     <p className="mt-0.5 text-xs text-ink-soft">{describe(d.code)}</p>
                     {d.snowCm > 0 && <p className="mt-0.5 text-xs text-ink-faint">{snow(d.snowCm, s.tempUnit)} snow</p>}
-                    {hasAppt && <p className="mt-1.5 text-[0.7rem] font-semibold uppercase tracking-wide text-teal-deep">Appointment</p>}
+                    {hasAppt && <p className="mx-auto mt-1.5 w-fit rounded-full bg-teal-wash px-2 py-0.5 text-[0.7rem] font-semibold text-teal-deep">Visit</p>}
                   </li>
                 );
               })}

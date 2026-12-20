@@ -21,7 +21,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="modal-title"
-      className={`m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-2xl' : 'max-w-lg'} rounded-lg border border-line bg-card p-0 text-ink shadow-2xl backdrop:bg-ink/30 backdrop:backdrop-blur-[2px]`}
+      className={`m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-2xl' : 'max-w-lg'} rounded-2xl border border-line bg-card p-0 text-ink shadow-2xl backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]`}
     >
       {open && (
         <div>
@@ -64,7 +64,7 @@ export function Progress({ value, label }: { value: number; label: string }) {
   const pct = Math.round(value * 100);
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-mist" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-      <div className="h-full rounded-full bg-teal transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-gradient-to-r from-teal to-teal-deep transition-[width] duration-500" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -72,7 +72,7 @@ export function Progress({ value, label }: { value: number; label: string }) {
 export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-4 py-8 text-center">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-frost text-teal-deep">{icon}</div>
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-frost to-teal-wash text-teal-deep ring-1 ring-line/60">{icon}</div>
       <p className="font-medium text-ink">{title}</p>
       {children && <div className="mt-1 text-sm text-ink-soft">{children}</div>}
     </div>
@@ -81,9 +81,9 @@ export function Empty({ icon, title, children }: { icon: ReactNode; title: strin
 
 export function Section({ title, action, children, className = '' }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`card rise p-5 ${className}`} aria-label={title}>
+    <section className={`card rise p-5 md:p-6 ${className}`} aria-label={title}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-medium">{title}</h2>
+        <h2 className="text-xl font-medium">{title}</h2>
         {action}
       </div>
       {children}
@@ -93,10 +93,10 @@ export function Section({ title, action, children, className = '' }: { title: st
 
 export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
   return (
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
-        <h1 className="text-3xl font-normal md:text-[2.4rem] md:leading-tight">{title}</h1>
+        {eyebrow && <p className="eyebrow mb-2 flex items-center gap-2"><span aria-hidden className="h-px w-6 bg-teal" />{eyebrow}</p>}
+        <h1 className="text-[2rem] font-normal leading-tight md:text-[2.75rem]">{title}</h1>
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </header>
@@ -138,14 +138,14 @@ export function Toggle({ checked, onChange, label, description, id }: { checked:
 
 export function Segmented<T extends string | number>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-line bg-mist p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl border border-line bg-mist p-1">
       {options.map((o) => (
         <button
           key={String(o.value)}
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${value === o.value ? 'bg-card text-ink shadow-sm' : 'text-ink-soft hover:text-ink'}`}
+          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${value === o.value ? 'bg-card text-ink shadow-[0_1px_3px_rgb(var(--shadow-color)/0.12)]' : 'text-ink-soft hover:text-ink'}`}
         >
           {o.label}
         </button>

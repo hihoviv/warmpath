@@ -15,7 +15,7 @@ export function Toast() {
   return (
     <div role="status" aria-live="polite" className="no-print pointer-events-none fixed inset-x-0 top-16 z-[60] flex justify-center px-4 lg:bottom-6 lg:top-auto lg:left-64 lg:justify-start lg:px-10">
       {notice && (
-        <div key={notice.id} className="[animation:toast-in_0.3s_var(--ease-out)] pointer-events-auto flex max-w-md items-center gap-3 rounded-lg bg-ink py-2.5 pl-4 pr-2 text-sm text-paper shadow-xl">
+        <div key={notice.id} className="[animation:toast-in_0.3s_var(--ease-out)] pointer-events-auto flex max-w-md items-center gap-3 rounded-xl bg-ink py-2.5 pl-4 pr-2 text-sm text-paper shadow-xl">
           <CheckCircle2 size={16} className="shrink-0 text-[#9fd0ca]" aria-hidden />
           <span className="min-w-0 flex-1">{notice.text}</span>
           {notice.undoable && <button className="rounded px-2 py-1 font-semibold text-[#9fd0ca] hover:bg-white/10" onClick={undo}>Undo</button>}

@@ -257,3 +257,17 @@ Readiness showing "waiting for confirmation" for the requested ride home; the wh
 ### Not verified
 
 The calendar alarms actually going off on a phone, the phone share sheet (my test browser has no touch screen), and the persistent-storage request (browsers decide quietly).
+
+## Session 9: December 20, 2026 (visual polish)
+
+**AI assistance used:** Claude, asked to "make the UI look a lot nicer."
+
+- Cards now have softer, layered shadows, rounder corners and a faint top highlight. The page background gains a warm glow in the lower left to balance the frosty one at the top.
+- The primary button has a subtle navy gradient that turns teal on hover. In dark mode it is light teal with dark text.
+- The sidebar has a soft winter-to-warm gradient. The active page uses a gradient pill.
+- Page headings are larger, with a teal eyebrow and a short accent line. Chips are rounded.
+- Heads up has an icon badge and a count. Care coverage numbers sit in their own tiles.
+- Readiness labels are simply "Ride there" / "Ride home", so they no longer read "Ride there confirmed (waiting for confirmation)".
+- Fixed: the "Appointment" tag overflowed the narrow forecast column (it is now a small "Visit" pill), and a centered wrapped button label on Care team.
+
+Checked in light, dark and 375 px. High contrast turns off the gradients and shadows. 40 tests pass.

@@ -13,7 +13,7 @@ describe('readiness', () => {
     expect(readiness(d, appt).map((i) => i.label)).not.toContain('Backup ride for winter weather');
     const items = readiness(d, appt, snowDay);
     expect(state(items, 'Backup ride for winter weather')).toBe('missing');
-    expect(state(items, 'Ride there confirmed')).toBe('done');
+    expect(state(items, 'Ride there')).toBe('done');
     expect(state(items, 'Prep checklist done')).toBe('missing');
   });
 
@@ -30,9 +30,9 @@ describe('readiness', () => {
   it('the ride home is tracked separately from the ride there', () => {
     const { d, appt } = setup();
     d.transports = d.transports.filter((t) => t.direction !== 'home');
-    expect(state(readiness(d, appt), 'Ride home arranged')).toBe('missing');
+    expect(state(readiness(d, appt), 'Ride home')).toBe('missing');
     d.transports.push({ ...d.transports[0], id: 'h', direction: 'home', status: 'confirmed' });
-    expect(state(readiness(d, appt), 'Ride home arranged')).toBe('done');
+    expect(state(readiness(d, appt), 'Ride home')).toBe('done');
   });
 
   it('"no questions this time" satisfies the questions item', () => {

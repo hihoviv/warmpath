@@ -20,8 +20,8 @@ export function readiness(data: AppData, appt: Appointment, forecast?: DayForeca
   const there = rides.filter((t) => !isHomeRide(t));
   const checklist = data.checklists.find((c) => c.appointmentId === appt.id);
   const items = [
-    item('Ride there confirmed', rideState(there.filter((t) => t.kind === 'primary'))),
-    item('Ride home arranged', rideState(rides.filter(isHomeRide))),
+    item('Ride there', rideState(there.filter((t) => t.kind === 'primary'))),
+    item('Ride home', rideState(rides.filter(isHomeRide))),
   ];
   if (forecast && travelNote(forecast)) items.push(item('Backup ride for winter weather', rideState(there.filter((t) => t.kind === 'backup'))));
   items.push(

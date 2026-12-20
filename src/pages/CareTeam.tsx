@@ -104,7 +104,7 @@ export function CareTeam() {
                             <a className="font-medium text-teal-deep hover:underline" href={smsHref(c.phone, `Hi ${c.name.split(' ')[0]}, `)} aria-label={`Text ${c.name}`}>Text</a>
                           </p>
                         )}
-                        <button className="mt-1.5 flex items-center gap-1 text-sm font-medium text-teal-deep hover:underline" onClick={() => sendWeek(c)}>
+                        <button className="mt-1.5 flex items-center gap-1.5 text-left text-sm font-medium text-teal-deep hover:underline" onClick={() => sendWeek(c)}>
                           <Send size={13} aria-hidden /> Send {c.name.split(' ')[0]} their week
                         </button>
                       </div>

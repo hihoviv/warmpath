@@ -53,23 +53,23 @@ export function Dashboard() {
     <div>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="eyebrow mb-1.5">{fmtDate(now, { ...settings, dateFormat: 'long' })}</p>
-          <h1 className="text-3xl font-normal md:text-[2.6rem] md:leading-tight">{greeting()}, {me.name.split(' ')[0]}.</h1>
+          <p className="eyebrow mb-2 flex items-center gap-2"><span aria-hidden className="h-px w-6 bg-teal" />{fmtDate(now, { ...settings, dateFormat: 'long' })}</p>
+          <h1 className="text-[2.1rem] font-normal leading-tight md:text-[3rem]">{greeting()}, {me.name.split(' ')[0]}.</h1>
           <p className="mt-1.5 text-ink-soft">
             {me.role === 'patient' ? 'Here is what is coming up this winter, and who is helping.' : `You are helping ${data.people.find((p) => p.role === 'patient')?.name.split(' ')[0] ?? 'the patient'}. Here is what needs attention.`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Quick actions">
-          <button className="btn-ghost" onClick={() => setSettings({ simpleView: true })} title="Bigger text, only the essentials"><Eye size={16} /> Simple view</button>
           <button className="btn-primary" onClick={() => open({ type: 'appointment' })}><CalendarPlus size={16} /> Add appointment</button>
           <button className="btn-secondary" onClick={() => open({ type: 'task' })}><ListPlus size={16} /> Add task</button>
           <button className="btn-secondary" onClick={() => open({ type: 'transport', defaults: next ? { appointmentId: next.id } : undefined })}><Car size={16} /> Request a ride</button>
+          <button className="btn-ghost" onClick={() => setSettings({ simpleView: true })} title="Bigger text, only the essentials"><Eye size={16} /> Simple view</button>
         </div>
       </header>
 
       {alerts.length > 0 && (
-        <section aria-label="Heads up" className="rise mb-6 rounded-lg border border-line bg-frost/60 px-5 py-4">
-          <h2 className="mb-2 flex items-center gap-2 font-sans text-sm font-semibold"><Bell size={15} aria-hidden /> Heads up</h2>
+        <section aria-label="Heads up" className="rise mb-6 overflow-hidden rounded-2xl border border-line/80 bg-gradient-to-r from-frost to-card/60 px-5 py-4 shadow-[var(--shadow-card)]">
+          <h2 className="mb-3 flex items-center gap-2 font-sans text-sm font-semibold"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-card text-teal-deep shadow-sm ring-1 ring-line/70"><Bell size={14} aria-hidden /></span> Heads up <span className="chip bg-card text-ink-soft ring-1 ring-line/70">{alerts.length}</span></h2>
           <ul className="grid gap-x-6 gap-y-1.5 md:grid-cols-2">
             {alerts.map((a) => (
               <li key={a.id}>
@@ -276,14 +276,14 @@ function CoverageSummary() {
         <h2 id="coverage-h" className="text-lg">Care coverage <span className="font-sans text-sm font-normal text-ink-faint">· next 30 days</span></h2>
         <p className="text-sm text-ink-soft">{helpers} {helpers === 1 ? 'person is' : 'people are'} helping</p>
       </div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label}>
-            <dt className="text-sm text-ink-soft">{s.label}</dt>
-            <dd className="mt-1">
+          <div key={s.label} className="flex flex-col justify-between rounded-xl bg-mist/60 p-4 ring-1 ring-line/50">
+            <dt className="text-sm leading-snug text-ink-soft">{s.label}</dt>
+            <dd className="mt-3">
               {s.total === 0 ? <span className="text-sm text-ink-faint">None needed</span> : (
                 <>
-                  <span className={`display text-2xl ${s.done < s.total ? 'text-amber' : 'text-teal-deep'}`}>{s.done}</span>
+                  <span className={`display text-3xl ${s.done < s.total ? 'text-amber' : 'text-teal-deep'}`}>{s.done}</span>
                   <span className="text-sm text-ink-soft"> of {s.total}</span>
                   <div className="mt-1.5"><Progress value={s.done / s.total} label={`${s.label}: ${s.done} of ${s.total}`} /></div>
                 </>
