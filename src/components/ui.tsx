@@ -24,7 +24,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       className={`m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-2xl' : 'max-w-lg'} rounded-lg border border-line bg-card p-0 text-ink shadow-2xl backdrop:bg-ink/30 backdrop:backdrop-blur-[2px]`}
     >
       {open && (
-        <div className="rise">
+        <div>
           <div className="flex items-center justify-between border-b border-line px-6 py-4">
             <h2 id="modal-title" className="text-xl font-medium">{title}</h2>
             <button className="btn-ghost -mr-2 px-2" onClick={onClose} aria-label="Close dialog"><X size={18} /></button>

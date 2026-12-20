@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { CalendarDays, ClipboardCheck, FileText, Home, Menu, Settings as Cog, Snowflake, Users, X, Compass } from 'lucide-react';
 import { useStore } from '../store/AppStore';
@@ -55,9 +55,30 @@ function PerspectiveSwitch() {
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   const { data, setSettings } = useStore();
   const openRequests = data.tasks.filter((t) => t.status === 'open' && !t.assigneeId).length;
+  const { pathname } = useLocation();
+  const navRef = useRef<HTMLElement>(null);
+  const [pill, setPill] = useState<{ top: number; height: number; animate: boolean } | null>(null);
+
+  // Measure the active link so the highlight pill can glide to it. Re-measured when
+  // the page or the text size changes (a ResizeObserver catches the latter).
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const measure = () => {
+      const active = nav.querySelector<HTMLElement>('a[aria-current="page"]');
+      // No glide on first appearance, only between pages.
+      setPill((prev) => (active ? { top: active.offsetTop, height: active.offsetHeight, animate: !!prev } : null));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [pathname]);
+
   return (
     <div className="flex h-full flex-col gap-6">
-      <nav aria-label="Main" className="flex flex-col gap-0.5">
+      <nav ref={navRef} aria-label="Main" className="relative flex flex-col gap-0.5">
+        {pill && <span aria-hidden className="absolute inset-x-0 rounded-md bg-ink shadow-sm transition-[transform,height] duration-300 [transition-timing-function:var(--ease-out)]" style={{ top: 0, height: pill.height, transform: `translateY(${pill.top}px)`, transitionDuration: pill.animate ? undefined : '0s' }} />}
         {NAV.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -65,7 +86,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
             end={to === '/'}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-md px-3 py-2 text-[0.95rem] transition-colors ${isActive ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-mist hover:text-ink'}`
+              `relative flex items-center gap-3 rounded-md px-3 py-2 text-[0.95rem] transition-colors duration-200 ${isActive ? 'text-paper' : 'text-ink-soft hover:bg-mist hover:text-ink'}`
             }
           >
             <Icon size={18} strokeWidth={1.75} aria-hidden />
@@ -141,8 +162,8 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
       {menuOpen && (
         <div className="no-print fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-ink/30" onClick={() => setMenuOpen(false)} />
-          <div className="rise absolute inset-y-0 right-0 flex w-72 flex-col bg-paper px-4 py-5 shadow-xl">
+          <div className="absolute inset-0 bg-ink/30 [animation:fade-in_0.2s_ease-out]" onClick={() => setMenuOpen(false)} />
+          <div className="absolute inset-y-0 right-0 flex w-72 flex-col bg-paper px-4 py-5 shadow-xl [animation:slide-in-right_0.3s_var(--ease-out)]">
             <div className="mb-6 flex items-center justify-between px-2">
               <Logo />
               <button className="btn-ghost px-2" onClick={() => setMenuOpen(false)} aria-label="Close menu" autoFocus><X size={20} /></button>
@@ -159,7 +180,8 @@ export function Layout({ children }: { children: ReactNode }) {
               Changes could not be saved on this device (storage may be full or disabled). They will be lost when you close the page.
             </p>
           )}
-          {children}
+          {/* key restarts the entrance animation on every page change */}
+          <div key={pathname} className="page">{children}</div>
         </div>
       </main>
       <DemoGuide />

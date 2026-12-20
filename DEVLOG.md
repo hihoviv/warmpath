@@ -127,3 +127,16 @@ Readiness list and badge, clicking Jan 4 created 4 visits three weeks apart (all
 ### Not verified
 
 - Tapping the call and text links on a real phone (checked the link contents only).
+
+## Session 4: December 20, 2026 (motion and polish)
+
+**AI assistance used:** Claude, asked for "nice UI/UX changes and slightly better animations between pages."
+
+- **Page transitions:** each page fades in and its cards rise in a short stagger.
+- **Sliding menu highlight** that glides to the page you choose; the mobile menu slides in from the side.
+- **Micro-interactions:** buttons press in slightly, dialogs scale in, toasts slide up, checkmarks pop when something is completed.
+- **Loading skeleton** in place of "Loading…" for the chart pages.
+- **Snowfall** on the next-appointment and weather cards, shown only when snow is in the forecast for that day (decorative, hidden from screen readers).
+- All motion is off when **Reduce motion** is on in Settings or in the device's own settings; snowfall is also hidden in High contrast.
+
+Verified in the browser: page fade and stagger finish, the menu highlight lands on the right item, the dialog animates and still focuses its first field, Reduce motion disables page animation and snowfall, the mobile menu slides in, no sideways scrolling at 375 px. 21 tests pass.

@@ -23,7 +23,13 @@ export function App() {
       <HashRouter>
         <EditorProvider>
           <Layout>
-            <Suspense fallback={<p className="py-10 text-center text-ink-faint" aria-busy="true">Loading…</p>}>
+            <Suspense fallback={
+              <div aria-busy="true" aria-label="Loading page" className="animate-pulse space-y-5">
+                <div className="h-4 w-32 rounded bg-mist" />
+                <div className="h-9 w-72 max-w-full rounded bg-mist" />
+                <div className="grid grid-cols-1 gap-5 xl:grid-cols-3"><div className="h-48 rounded-lg bg-mist xl:col-span-2" /><div className="h-48 rounded-lg bg-mist" /></div>
+              </div>
+            }>
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/appointments" element={<Appointments />} />

@@ -4,9 +4,9 @@ import { ArrowLeft, CalendarPlus, Car, MessageSquare, Phone, CheckCircle2, Clipb
 import { useStore } from '../store/AppStore';
 import { useEditor } from '../components/Editors';
 import { useWeather } from '../hooks/useWeather';
-import { describe, snow, temp, travelNote, wind } from '../services/weather';
+import { describe, isSnowy, snow, temp, travelNote, wind } from '../services/weather';
 import { Empty, Section } from '../components/ui';
-import { ChecklistCard, ReadinessList, TaskRow, TransportLine, WeatherIcon, exportToCalendar } from '../components/shared';
+import { ChecklistCard, ReadinessList, Snowfall, TaskRow, TransportLine, WeatherIcon, exportToCalendar } from '../components/shared';
 import { readiness } from '../services/readiness';
 import { fmtDate, fmtTime, relDay, smsHref, telHref, uid, ymd } from '../utils/date';
 
@@ -71,7 +71,8 @@ export function AppointmentDetail() {
       </header>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <Section title="Weather that day" className="bg-gradient-to-b from-frost/50 to-card">
+        <Section title="Weather that day" className="relative overflow-hidden bg-gradient-to-b from-frost/50 to-card">
+          {day && isSnowy(day.code) && <Snowfall />}
           {weather.loading ? <div className="h-16 animate-pulse rounded bg-mist" aria-label="Loading weather" /> :
             weather.error ? <p className="text-sm text-ink-soft">Live weather is unavailable. <Link to="/winter" className="underline">Open winter planning</Link> to retry or switch to demo data.</p> :
             day ? (

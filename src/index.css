@@ -74,8 +74,8 @@ h1, h2, h3, .display { font-family: var(--font-display); font-optical-sizing: au
 
 /* Shared component classes (Tailwind v4 utilities so they compose with variants) */
 @utility card { @apply bg-card border border-line rounded-lg; box-shadow: 0 1px 2px rgb(22 36 58 / 0.04); }
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap; }
-@utility btn-primary { @apply btn bg-ink text-paper hover:bg-teal-deep; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 whitespace-nowrap; }
+@utility btn-primary { @apply btn bg-ink text-paper shadow-sm hover:bg-teal-deep hover:shadow-md; }
 @utility btn-secondary { @apply btn border border-line bg-card text-ink hover:bg-mist; }
 @utility btn-ghost { @apply btn text-ink-soft hover:bg-mist hover:text-ink; }
 @utility btn-danger { @apply btn text-danger hover:bg-danger/10; }
@@ -87,12 +87,48 @@ h1, h2, h3, .display { font-family: var(--font-display); font-optical-sizing: au
 html.hc .card, html.hc .field, html.hc .btn-secondary { border-width: 2px; }
 html.hc body { background-image: none; }
 
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* ── Motion ─────────────────────────────────────────────────────────────
+   One easing curve everywhere so movement feels consistent. All of this is
+   switched off by the Reduce motion setting and by the OS preference below. */
+:root { --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes fall { from { transform: translate3d(0, -12px, 0); } to { transform: translate3d(var(--drift, 8px), 220px, 0); } }
+
+.rise { animation: rise 0.4s var(--ease-out) both; }
+.pop { animation: pop 0.3s var(--ease-out) both; }
+
+/* Page transition: the page fades in and its cards follow in a short stagger. */
+.page { animation: fade-in 0.3s ease-out both; }
+.page .rise { animation-duration: 0.5s; }
+.page :is(.grid, .space-y-5) > .rise:nth-child(2) { animation-delay: 50ms; }
+.page :is(.grid, .space-y-5) > .rise:nth-child(3) { animation-delay: 100ms; }
+.page :is(.grid, .space-y-5) > .rise:nth-child(4) { animation-delay: 150ms; }
+.page :is(.grid, .space-y-5) > .rise:nth-child(5) { animation-delay: 200ms; }
+.page :is(.grid, .space-y-5) > .rise:nth-child(6) { animation-delay: 240ms; }
+.page :is(.grid, .space-y-5) > .rise:nth-child(n + 7) { animation-delay: 280ms; }
+
+dialog[open] { animation: dialog-in 0.25s var(--ease-out); }
+dialog[open]::backdrop { animation: fade-in 0.2s ease-out; }
+
+input[type='checkbox']:checked { animation: pop 0.25s var(--ease-out); }
+
+/* Gentle snowfall shown only where snow is actually forecast. Decorative. */
+.snowfall { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.snowfall span { position: absolute; top: 0; border-radius: 9999px; background: color-mix(in srgb, var(--teal) 35%, white); animation: fall linear infinite; }
+html.rm .snowfall, html.hc .snowfall { display: none; }
+/* Keep card content above the flakes. */
+:has(> .snowfall) > :not([aria-hidden]) { position: relative; z-index: 1; }
 
 html.rm *, html.rm *::before, html.rm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .snowfall { display: none; }
 }
 
 @media print {

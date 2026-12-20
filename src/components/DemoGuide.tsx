@@ -52,7 +52,7 @@ export function DemoGuide() {
         <button className="btn-ghost px-1.5 py-1" onClick={() => setSettings({ showGuide: false })} aria-label="Hide demo guide"><X size={16} /></button>
       </div>
       {!collapsed && (
-        <div className="px-4 py-3">
+        <div className="px-4 py-3 [animation:fade-in_0.2s_ease-out]">
           {!demoAppt ? (
             <p className="text-sm text-ink-soft">The demo appointment was deleted. Reset the demo to follow the walkthrough again.</p>
           ) : (
@@ -66,8 +66,8 @@ export function DemoGuide() {
                       to={s.to}
                       className={`flex items-center gap-2.5 rounded px-1.5 py-1 text-sm hover:bg-mist ${s === next ? 'font-medium text-ink' : s.done ? 'text-ink-faint' : 'text-ink-soft'}`}
                     >
-                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[0.7rem] ${s.done ? 'border-teal bg-teal text-white' : s === next ? 'border-ink' : 'border-line'}`}>
-                        {s.done ? <Check size={12} strokeWidth={3} aria-label="done" /> : i + 1}
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[0.7rem] transition-colors duration-300 ${s.done ? 'border-teal bg-teal text-white' : s === next ? 'border-ink' : 'border-line'}`}>
+                        {s.done ? <Check size={12} strokeWidth={3} aria-label="done" className="pop" /> : i + 1}
                       </span>
                       <span className={s.done ? 'line-through decoration-ink-faint/50' : ''}>{s.label}</span>
                     </Link>

@@ -5,9 +5,9 @@ import { useStore } from '../store/AppStore';
 import { useEditor } from '../components/Editors';
 import { useWeather } from '../hooks/useWeather';
 import { buildAlerts } from '../services/alerts';
-import { describe, temp, wind, travelNote } from '../services/weather';
+import { describe, isSnowy, temp, wind, travelNote } from '../services/weather';
 import { Avatar, Empty, Section, Segmented } from '../components/ui';
-import { ChecklistCard, ReadinessChip, ReadinessList, TaskRow, TransportLine, WeatherChip, WeatherIcon, transportLabel } from '../components/shared';
+import { ChecklistCard, ReadinessChip, ReadinessList, Snowfall, TaskRow, TransportLine, WeatherChip, WeatherIcon, transportLabel } from '../components/shared';
 import { readiness } from '../services/readiness';
 import { fmtDate, fmtTime, relDay, ymd } from '../utils/date';
 
@@ -77,6 +77,7 @@ export function Dashboard() {
         {w.nextAppointment && (
           <section aria-label="Next appointment" className="card rise relative overflow-hidden p-6 xl:col-span-2">
             <div aria-hidden className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-frost blur-2xl" />
+            {next && isSnowy(weather.forDate(ymd(next.start))?.code ?? -1) && <Snowfall />}
             <p className="eyebrow relative mb-3">Next appointment</p>
             {next ? (
               <div className="relative">

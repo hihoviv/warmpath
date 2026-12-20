@@ -81,7 +81,7 @@ export function TaskRow({ task, showAssignee = true }: { task: Task; showAssigne
         aria-label={`Mark "${task.title}" ${done ? 'not done' : 'done'}`}
         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${done ? 'border-teal bg-teal text-white' : 'border-ink-faint/60 hover:border-teal'}`}
       >
-        {done && <Check size={13} strokeWidth={3} />}
+        {done && <Check size={13} strokeWidth={3} className="pop" />}
       </button>
       <button className="min-w-0 flex-1 text-left" onClick={() => open({ type: 'task', initial: task })} aria-label={`Edit task ${task.title}`}>
         <span className={`block text-sm ${done ? 'text-ink-faint line-through' : 'text-ink'}`}>{task.title}</span>
@@ -117,7 +117,7 @@ export function ChecklistCard({ list, compact, showAppointment }: { list: Checkl
           {showAppointment && appt ? <Link to={`/appointments/${appt.id}`} className="underline decoration-line underline-offset-2 hover:text-ink">{appt.title}</Link> : null}
           {showAppointment && appt ? ' · ' : ''}{done} of {list.items.length} done
         </span>
-        {list.items.length > 0 && done === list.items.length && <span className="chip bg-teal-wash text-teal-deep"><Check size={12} /> All set</span>}
+        {list.items.length > 0 && done === list.items.length && <span className="pop chip bg-teal-wash text-teal-deep"><Check size={12} /> All set</span>}
       </div>
       <Progress value={list.items.length ? done / list.items.length : 0} label={`${list.name} progress`} />
       {list.items.length === 0 && <p className="mt-3 text-sm text-ink-faint">No items yet. Add the first one below.</p>}
@@ -192,5 +192,19 @@ export function ReadinessList({ items }: { items: ReadinessItem[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// Fixed positions so the flakes don't jump around on re-render.
+const FLAKES = Array.from({ length: 18 }, (_, i) => ({ left: (i * 37) % 100, size: 3 + (i % 3), dur: 6 + (i % 5) * 1.3, delay: -((i * 1.7) % 9), drift: (i % 2 ? 1 : -1) * (6 + (i % 4) * 4) }));
+
+/** Decorative snowfall for cards about a day with snow in the forecast. Hidden with Reduce motion or High contrast. */
+export function Snowfall() {
+  return (
+    <div className="snowfall" aria-hidden>
+      {FLAKES.map((f, i) => (
+        <span key={i} style={{ left: `${f.left}%`, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s`, opacity: 0.55, ['--drift' as string]: `${f.drift}px` }} />
+      ))}
+    </div>
   );
 }
